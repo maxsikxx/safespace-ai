@@ -1,0 +1,98 @@
+name: safespace-ai
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+services:
+  frontend:
+    build: {context: ., dockerfile: frontend/Dockerfile}
+    ports: ["${PUBLIC_BIND:-127.0.0.1}:${PUBLIC_PORT:-8080}:8080"]
+    networks:
+      internal: {ipv4_address: 172.30.0.10}
+      edge: {}
+    depends_on:
+      backend: {condition: service_healthy}
+    restart: unless-stopped
+    logging: *logging
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /var/run]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 20s
+      timeout: 3s
+      retries: 3
+  backend:
+    build: {context: ./backend}
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    networks:
+      internal: {ipv4_address: 172.30.0.20}
+      egress: {}
+    depends_on:
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+    logging: *logging
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready',timeout=3)"]
+      interval: 20s
+      start_period: 20s
+      timeout: 5s
+      retries: 3
+  redis:
+    image: redis:7.4-alpine
+    command: [redis-server, --maxmemory, 64mb, --maxmemory-policy, noeviction, --save, "", --appendonly, "no"]
+    networks: [internal]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 128m
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  postgres:
+    profiles: [assistance]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-safespace}
+      POSTGRES_USER: ${POSTGRES_USER:-safespace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [internal]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  migrate:
+    profiles: [assistance]
+    build: {context: ./backend}
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+    command: [alembic, upgrade, head]
+    networks: [internal]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+    logging: *logging
+volumes:
+  postgres_data:
+networks:
+  internal:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.0.0/24}]
+  edge: {}
+  egress: {}

@@ -1,0 +1,12 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+pydantic-settings>=2.8,<3
+httpx>=0.28,<1
+sqlalchemy>=2.0,<3
+alembic>=1.15,<2
+psycopg[binary]>=3.2,<4
+redis>=6,<8
+pytest>=8,<10
+pytest-asyncio>=1,<2
+ruff>=0.11,<1
+pip-audit>=2.9,<3

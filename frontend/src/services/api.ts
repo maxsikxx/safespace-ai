@@ -1,0 +1,75 @@
+import { useQuery } from "@tanstack/react-query";
+import type { Config } from "../types";
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const timer = new AbortController();
+  const timeout = setTimeout(() => timer.abort(), 180000);
+  const combined = signal
+    ? AbortSignal.any([signal, timer.signal])
+    : timer.signal;
+  try {
+    const response = await fetch("/api/v1" + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers:
+        body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: combined,
+      cache: "no-store",
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success)
+      throw new Error(
+        result.error?.message_kk || "Сұрауды орындау мүмкін болмады.",
+      );
+    return result.data as T;
+  } catch (error) {
+    if (signal?.aborted) throw new Error("Сұрау тоқтатылды.");
+    if (timer.signal.aborted)
+      throw new Error("Жауап күту уақыты аяқталды. Қайта көріңіз.");
+    if (error instanceof TypeError || error instanceof SyntaxError)
+      throw new Error(
+        "Сервермен байланыс орнатылмады. Интернет қосылымын тексеріңіз.",
+      );
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+export function useConfig() {
+  return useQuery({
+    queryKey: ["config"],
+    queryFn: ({ signal }) => api<Config>("/config/public", undefined, signal),
+    staleTime: 60000,
+  });
+}
+const monthsKK = [
+  "қаңтар",
+  "ақпан",
+  "наурыз",
+  "сәуір",
+  "мамыр",
+  "маусым",
+  "шілде",
+  "тамыз",
+  "қыркүйек",
+  "қазан",
+  "қараша",
+  "желтоқсан",
+];
+export function dateKK(date: string, includeTime = true) {
+  const parts = new Intl.DateTimeFormat("kk-KZ", {
+    year: "numeric",
+    month: "2-digit",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Asia/Qyzylorda",
+  }).formatToParts(new Date(date));
+  const part = (type: string) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("day")} ${monthsKK[Number(part("month")) - 1]} ${part("year")}${includeTime ? `, ${part("hour")}:${part("minute")}` : ""}`;
+}

@@ -1,0 +1,10 @@
+services:
+  backend:
+    environment:
+      APP_ENV: production
+      RATE_LIMIT_SECRET: ${RATE_LIMIT_SECRET:?Set a random secret of at least 32 characters}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:?Set the HTTPS public URL}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set the exact HTTPS origin}
+  frontend:
+    # Keep loopback binding. Terminate TLS in a trusted host reverse proxy.
+    ports: !override ["127.0.0.1:${PUBLIC_PORT:-8080}:8080"]

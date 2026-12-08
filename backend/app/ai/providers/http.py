@@ -1,0 +1,134 @@
+import asyncio
+import json
+import re
+
+import httpx
+from pydantic import ValidationError
+
+from app.ai.providers.base import Provider
+from app.core.errors import DISABLED, UNAVAILABLE, ServiceError
+
+
+def strict_schema(schema):
+    if isinstance(schema, dict):
+        schema = {k: strict_schema(v) for k, v in schema.items() if k != "default"}
+        if schema.get("type") == "object":
+            schema["additionalProperties"] = False
+            schema["required"] = list(schema.get("properties", {}))
+    elif isinstance(schema, list):
+        schema = [strict_schema(v) for v in schema]
+    return schema
+
+
+class HTTPProvider(Provider):
+    def __init__(self, settings, client):
+        self.s, self.client = settings, client
+
+    async def structured(self, prompt, messages, schema, model):
+        if not self.s.ai_enabled:
+            raise ServiceError("AI_NOT_CONFIGURED", DISABLED)
+        url, headers, payload = self.request(prompt, messages, schema, model)
+        for attempt in range(self.s.ai_max_retries + 1):
+            try:
+                # Cap the body while receiving it; never log provider content or credentials.
+                async with self.client.stream(
+                    "POST", url, headers=headers, json=payload, timeout=self.s.ai_timeout_seconds
+                ) as response:
+                    if response.status_code in {401, 403}:
+                        raise ServiceError(
+                            "AI_CREDENTIALS", "Жасанды интеллект қызметіне қосылу мүмкін болмады."
+                        )
+                    if response.status_code == 429 or response.status_code >= 500:
+                        if attempt < self.s.ai_max_retries:
+                            await asyncio.sleep(0.3 * 2**attempt)
+                            continue
+                        raise ServiceError("AI_BUSY", UNAVAILABLE)
+                    if response.status_code >= 400:
+                        raise ServiceError("AI_CONFIGURATION", UNAVAILABLE, 502)
+                    content = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        content.extend(chunk)
+                        if len(content) > 262144:
+                            raise ServiceError("AI_INVALID_OUTPUT", UNAVAILABLE, 502)
+                data = json.loads(content)
+                return schema.model_validate_json(self.extract(data))
+            except httpx.TimeoutException as exc:
+                if attempt == self.s.ai_max_retries:
+                    raise ServiceError(
+                        "AI_TIMEOUT", "Жауап күту уақыты аяқталды. Қайта көріңіз.", 504
+                    ) from exc
+                await asyncio.sleep(0.3 * 2**attempt)
+            except httpx.HTTPError as exc:
+                raise ServiceError("AI_UNAVAILABLE", UNAVAILABLE) from exc
+            except (ValueError, KeyError, IndexError, TypeError, ValidationError) as exc:
+                raise ServiceError(
+                    "AI_INVALID_OUTPUT",
+                    "Жауапты қауіпсіз тексеру мүмкін болмады. Қайта көріңіз.",
+                    502,
+                ) from exc
+        raise ServiceError("AI_UNAVAILABLE", UNAVAILABLE)
+
+
+class OpenAIProvider(HTTPProvider):
+    def request(self, prompt, messages, schema, model):
+        base = self.s.ai_base_url or "https://api.openai.com/v1"
+        return (
+            base.rstrip("/") + "/chat/completions",
+            {"Authorization": "Bearer " + self.s.ai_api_key.get_secret_value()},
+            {
+                "model": model,
+                "messages": [{"role": "system", "content": prompt}, *messages],
+                "max_completion_tokens": self.s.ai_max_output_tokens,
+                "response_format": {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": schema.__name__,
+                        "strict": True,
+                        "schema": strict_schema(schema.model_json_schema()),
+                    },
+                },
+            },
+        )
+
+    def extract(self, data):
+        choice = data["choices"][0]
+        if choice.get("finish_reason") != "stop" or choice["message"].get("refusal"):
+            raise ValueError("Incomplete or refused")
+        return choice["message"]["content"]
+
+
+class GeminiProvider(HTTPProvider):
+    def request(self, prompt, messages, schema, model):
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", model):
+            raise ServiceError("AI_CONFIGURATION", UNAVAILABLE, 502)
+        return (
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            {"x-goog-api-key": self.s.ai_api_key.get_secret_value()},
+            {
+                "systemInstruction": {"parts": [{"text": prompt}]},
+                "contents": [
+                    {
+                        "role": "model" if m["role"] == "assistant" else "user",
+                        "parts": [{"text": m["content"]}],
+                    }
+                    for m in messages
+                ],
+                "generationConfig": {
+                    "maxOutputTokens": self.s.ai_max_output_tokens,
+                    "responseMimeType": "application/json",
+                    "responseJsonSchema": schema.model_json_schema(),
+                },
+            },
+        )
+
+    def extract(self, data):
+        candidate = data["candidates"][0]
+        if candidate.get("finishReason") != "STOP":
+            raise ValueError("Incomplete or refused")
+        return "".join(p["text"] for p in candidate["content"]["parts"] if not p.get("thought"))
+
+
+def make_provider(settings, client):
+    return (GeminiProvider if settings.ai_provider == "gemini" else OpenAIProvider)(
+        settings, client
+    )

@@ -1,0 +1,63 @@
+# Verification report — 2026-12-08
+
+Tests use synthetic, non-personal fixtures. No real AI credentials or receiving organization were supplied. Mock providers exist only in backend tests; production does not synthesize AI results.
+
+| Check | Observed result |
+|---|---|
+| Frontend TypeScript + production Vite build | Passed |
+| ESLint | Passed |
+| Vitest + React Testing Library | 13 passed |
+| Ruff check and format check | Passed |
+| Pytest | 43 passed |
+| Playwright Chromium | 10 passed on the built frontend with isolated test backend |
+| npm audit, all dependencies | 0 known vulnerabilities |
+| npm audit, production dependencies | 0 known vulnerabilities |
+| pip-audit | 0 known vulnerabilities after updating the local pip tool |
+| Real provider smoke | Explicitly skipped: no key/model and no RUN_REAL_PROVIDER_TESTS opt-in |
+| Real receiving organization delivery | Not run: no receiving organization configured |
+| Public HTTPS/domain deployment | Not run: no real host/domain/certificate supplied |
+
+## Coverage
+
+Backend: length and consent validation, unsupported roles, body/origin/content-type rejection, AI/assistance-disabled states, health/config secret protection, request IDs, rate limits, local crisis priority even while AI is disabled, contextual uncertainty and scope routing, trusted prompts with untrusted data, hallucinated evidence removal, repetition normalization, risk consistency, provider wire contracts for OpenAI and Gemini, timeouts/authentication/malformed JSON/transient retry handling, buffered output review, non-Kazakh/contact rejection, metadata-only assistance persistence, signed delivery, idempotency, token authorization, callback signature/replay, SSRF rejection and production docs isolation.
+
+Frontend: exact homepage content and navigation, disabled AI, form consent/input validation, network failure preserving text, result/risk display, chat send/response/clear with dialog, questionnaire skipping, deterministic non-clinical topic mapping, IndexedDB save/delete/corruption handling, Kazakhstan-date grouping and statistic recalculation.
+
+Browser scenarios: four analysis categories, result save/open/delete and empty statistics; in-scope conversation, unrelated programming refusal and crisis priority; questionnaire completion; disabled assistance copying with no POST transmission; searchable expandable resources; verified directory; privacy deletion; recoverable failure and cancellation; all 11 implemented routes plus localized 404 at 360/390/768/1024/1440px; mobile dialog navigation, keyboard skip link and focus restoration. There were no unhandled page errors or horizontal overflow in the final route sweep. Browser tests exercise API orchestration with deterministic fixtures, not real-model semantic quality.
+
+## Visual review
+
+Desktop and 390px full-page screenshots were generated for every route. Reviewed layout hierarchy, Kazakh glyphs, labels, forms, menu, emergency contacts, mobile stacking, empty states and privacy controls. Source screenshots are in local ignored `frontend/test-results/`; a review contact sheet is in ignored `artifacts/`. Test artifacts are not included in the source ZIP. This is not a full screen-reader or WCAG certification audit.
+
+## Failures found and fixed
+
+* Initial Vitest dependency tree contained known vulnerabilities. Updated Vitest and dependency resolution; final npm audit is clear.
+* Initial Docker npm-ci run exposed a lockfile/peer-resolution mismatch. Regenerated a consistent lock; subsequent container frontend build passed.
+* React unit test initially checked visibility before Motion completed. Replaced immediate visibility assertion with a wait.
+* Added test code initially used an unsupported RTL query option; corrected and reran TypeScript/build.
+* Early E2E runs against the live Vite development server timed out under workstation load. Browser QA now targets the built frontend through Vite preview; full flows pass.
+* Initial navigation focus moved past the skip link and caused unwanted scroll. Focus now moves only on client route changes with preventScroll; final keyboard test passes.
+* Chromium's locale data produced a generic month marker; explicit Kazakh month names now use Kazakhstan-zoned date parts.
+* Visual review found an overly narrow mobile privacy strip. Its mobile layout now uses a deliberate two-column grid.
+
+## Non-failing tool warnings and limits
+
+Vite reports an initial bundle above its 500 kB advisory (about 183 kB gzip), and removes two misplaced PURE comments in Zod dependency code. Features/charts are route-split; further bundle tuning is optional. Starlette's test client warns that HTTPX usage is deprecated in favor of HTTPX2; the mandatory HTTPX integration and tests currently pass. Host Node 22.12 is older than a lint transitive package's recommendation; lint passed, and Node 22.22+ is documented for new installations. Full model red-team evaluation, native Kazakh specialist review, external recipient TLS validation, live disaster recovery, load testing, infrastructure vulnerability scanning, legal/hosting review and public TLS issuance are not claimed.
+
+## Final container verification
+
+* Final frontend and backend Docker images built successfully. Both the default Compose file and production overlay pass `docker compose config --quiet`.
+* `docker compose up -d --wait --wait-timeout 180` completed successfully. Frontend, backend and Redis are healthy; the optional PostgreSQL service was also started and is healthy. The only published application port is `127.0.0.1:8080`.
+* Actual PostgreSQL 17 migration completed using `docker compose --profile assistance run --rm migrate`. SQL inspection confirms Alembic revision `0001` and the `assistance_requests` table.
+* `scripts/verify_deployment.py` passed against the running Nginx deployment: 12 SPA routes, 7 API reads, response/security headers, secret-free configuration and the expected `503 AI_NOT_CONFIGURED` response.
+* Chromium visited all 12 routes on `http://localhost:8080`, rendered their main headings and observed no unhandled page or console errors. Final desktop and mobile screenshots were inspected.
+* `scripts/verify_production.py` passed inside the final backend image using real Docker Redis: production application readiness, hidden API documentation, unprivileged UID 10001 and rejection of insecure production settings. This is a local production-mode configuration check, not public HTTPS deployment or a live AI test.
+
+To repeat the container checks from the project root in PowerShell:
+
+```powershell
+python scripts/verify_deployment.py
+Get-Content -Raw scripts/verify_production.py | docker run --rm -i --network safespace-ai_internal --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --entrypoint python safespace-ai-backend -
+```
+
+The deployment smoke expects the default disabled AI configuration. The production-mode check uses isolated settings and makes no external provider or recipient calls. The source ZIP excludes real environment files, credentials, database contents, dependency installations, screenshots and build/test caches.
