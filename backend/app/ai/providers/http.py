@@ -169,13 +169,7 @@ def make_provider(settings, client, redis=None):
     primary = endpoint(config, settings.ai_model)
     fallbacks = []
     if settings.ai_enabled:
-        models = settings.ai_fallback_models
-        # Verified account-supported Gemini alternate; other providers need explicit models.
-        if not models and settings.ai_provider == "gemini":
-            models = "gemini-3.5-flash-lite"
-        for model in models.split(",")[:3]:
-            if model.strip():
-                fallbacks.append(endpoint(config, model.strip()))
+        # Independent providers get priority over models sharing primary credentials.
         for entry in settings.fallback_configs():
             alternate = config.model_copy(
                 update={
@@ -187,4 +181,18 @@ def make_provider(settings, client, redis=None):
                 }
             )
             fallbacks.append(endpoint(alternate, entry["model"]))
+        for model in settings.fallback_models():
+            if model == settings.ai_model:
+                continue
+            alternate = config
+            if (
+                config.ai_provider == "gemini"
+                and model in {"gemini-3.7-flash", "gemini-3.8-flash"}
+                and config.ai_gemini_thinking_level == "minimal"
+            ):
+                # These models support low, medium, high, but not minimal.
+                alternate = config.model_copy(update={"ai_gemini_thinking_level": "low"})
+            candidate = endpoint(alternate, model)
+            if not any(e.identity == candidate.identity and e.model == model for e in fallbacks):
+                fallbacks.append(candidate)
     return ResilientProvider(primary, fallbacks, settings.ai_failover_attempt_seconds, redis)

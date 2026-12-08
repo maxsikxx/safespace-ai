@@ -108,7 +108,7 @@ def test_cross_provider_credentials_are_separate(settings):
         json.dumps([{"provider": "openai", "model": "backup", "api_key": "secondary-test-key"}])
     )
     provider = make_provider(settings, None)
-    alternate = provider.fallbacks[-1]
+    alternate = provider.fallbacks[0]
     assert alternate.provider.s.ai_provider == "openai"
     assert alternate.provider.s.ai_api_key.get_secret_value() == "secondary-test-key"
     assert alternate.identity != provider.primary.identity
@@ -118,6 +118,50 @@ def test_invalid_fallback_config_does_not_echo_credentials():
     with pytest.raises(ValidationError) as error:
         Settings(_env_file=None, ai_fallback_providers='[{"api_key":"PRIVATE_SECRET"}]')
     assert "PRIVATE_SECRET" not in str(error.value)
+
+
+def test_expanded_gemini_pool_and_model_specific_thinking():
+    settings = Settings(
+        _env_file=None,
+        ai_provider="gemini",
+        ai_api_key="synthetic-key",
+        ai_model="gemini-3.5-flash",
+        ai_gemini_thinking_level="minimal",
+    )
+    provider = make_provider(settings, None)
+    assert len(provider.fallbacks) == 5
+    assert provider.fallbacks[0].model == "gemini-3.1-flash-lite"
+    for endpoint in provider.fallbacks:
+        _, _, body = endpoint.provider.request("test", [], ChatGeneration, endpoint.model)
+        expected = (
+            "low" if endpoint.model in {"gemini-3.7-flash", "gemini-3.8-flash"} else "minimal"
+        )
+        assert body["generationConfig"]["thinkingConfig"]["thinkingLevel"] == expected
+
+
+def test_eight_alternate_endpoints_allowed_but_excess_rejected():
+    entries = [
+        {"provider": "openai", "api_key": "test-key", "model": f"test-{i}"} for i in range(9)
+    ]
+    settings = Settings(_env_file=None, ai_fallback_providers=json.dumps(entries[:8]))
+    assert len(settings.fallback_configs()) == 8
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ai_fallback_providers=json.dumps(entries))
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ai_fallback_models=",".join(e["model"] for e in entries))
+
+
+async def test_fifth_backup_used_when_earlier_models_exhaust_quota():
+    primary = Fake("AI_QUOTA")
+    backups = [Fake("AI_QUOTA") for _ in range(4)] + [Fake()]
+    provider = ResilientProvider(
+        Endpoint(primary, "primary", "same-account"),
+        [Endpoint(p, f"backup-{i}", "same-account") for i, p in enumerate(backups)],
+    )
+    await provider.structured("trusted", [], ChatGeneration, "primary")
+    await provider.structured("trusted", [], ChatGeneration, "primary")
+    assert primary.calls == 1
+    assert [p.calls for p in backups] == [1, 1, 1, 1, 2]
 
 
 def test_disabled_chat_returns_honest_prepared_support(client):

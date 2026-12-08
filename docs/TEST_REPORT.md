@@ -8,7 +8,7 @@ Tests use synthetic, non-personal fixtures. A Gemini key was supplied for the fo
 | ESLint | Passed |
 | Vitest + React Testing Library | 13 passed |
 | Ruff check and format check | Passed |
-| Pytest | 61 passed |
+| Pytest | 64 passed |
 | Playwright Chromium | 15 passed on the built frontend with isolated test backend |
 | npm audit, all dependencies | 0 known vulnerabilities |
 | npm audit, production dependencies | 0 known vulnerabilities |

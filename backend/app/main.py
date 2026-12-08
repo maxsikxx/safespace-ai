@@ -171,6 +171,7 @@ def create_app(settings=None, provider_override=None):
                 "locale": "kk-KZ",
                 "supported_locales": ["kk", "ru"],
                 "chat_fallback_enabled": True,
+                "ai_backup_models_configured": len(getattr(app.state.ai.provider, "fallbacks", [])),
             },
         )
 

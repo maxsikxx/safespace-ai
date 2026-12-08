@@ -80,6 +80,7 @@ class Settings(BaseSettings):
         if not 0.1 <= self.ai_failover_attempt_seconds <= 2:
             raise ValueError("Invalid failover attempt deadline")
         self.fallback_configs()  # Validate secrets without including their values in errors.
+        self.fallback_models()
         if min(self.rate_ai_per_minute, self.rate_general_per_minute) < 1:
             raise ValueError("Rate limits must be positive")
         if self.assistance_mode not in {"disabled", "live"}:
@@ -135,7 +136,7 @@ class Settings(BaseSettings):
     def fallback_configs(self):
         try:
             entries = json.loads(self.ai_fallback_providers.get_secret_value())
-            if not isinstance(entries, list) or len(entries) > 3:
+            if not isinstance(entries, list) or len(entries) > 8:
                 raise ValueError
             for entry in entries:
                 if not isinstance(entry, dict) or set(entry) - {
@@ -171,6 +172,19 @@ class Settings(BaseSettings):
             return entries
         except (ValueError, TypeError):
             raise ValueError("Invalid AI_FALLBACK_PROVIDERS configuration") from None
+
+    def fallback_models(self):
+        models = self.ai_fallback_models
+        if not models and self.ai_provider == "gemini":
+            # Listing a model does not establish quota or current availability.
+            models = (
+                "gemini-3.1-flash-lite,gemini-3.5-flash-lite,"
+                "gemini-3-flash-preview,gemini-3.7-flash,gemini-3.8-flash"
+            )
+        values = list(dict.fromkeys(m.strip() for m in models.split(",") if m.strip()))
+        if len(values) > 8:
+            raise ValueError("AI_FALLBACK_MODELS allows at most 8 models")
+        return values
 
 
 @lru_cache
