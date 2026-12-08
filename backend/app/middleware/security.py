@@ -1,9 +1,12 @@
 import hashlib
 import hmac
+import ipaddress
 import time
 from uuid import uuid4
 
 from starlette.responses import JSONResponse
+
+from app.core.i18n import error_message
 
 
 class SecurityMiddleware:
@@ -29,6 +32,11 @@ class SecurityMiddleware:
                         (b"x-content-type-options", b"nosniff"),
                         (b"x-frame-options", b"DENY"),
                         (b"referrer-policy", b"no-referrer"),
+                        (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+                        (
+                            b"content-security-policy",
+                            b"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+                        ),
                     ]
                 )
             await send(message)
@@ -37,7 +45,17 @@ class SecurityMiddleware:
             response = JSONResponse(
                 {
                     "success": False,
-                    "error": {"code": code, "message_kk": message},
+                    "error": {
+                        "code": code,
+                        "message_kk": message,
+                        "message": error_message(
+                            code,
+                            message,
+                            "ru"
+                            if dict(scope["headers"]).get(b"accept-language", b"").startswith(b"ru")
+                            else "kk",
+                        ),
+                    },
                     "request_id": request_id,
                 },
                 status_code=status,
@@ -45,6 +63,8 @@ class SecurityMiddleware:
             await response(scope, receive, secure_send)
 
         headers = dict(scope["headers"])
+        if not scope["path"].startswith("/api/"):
+            return await self.app(scope, receive, secure_send)
         if scope["method"] == "POST":
             origin = headers.get(b"origin", b"").decode()
             if origin and origin not in [x.strip() for x in self.s.allowed_origins.split(",")]:
@@ -56,6 +76,13 @@ class SecurityMiddleware:
             # Only Nginx on the fixed internal address may supply the client address.
             if ip == "172.30.0.10":
                 ip = headers.get(b"x-real-ip", b"unknown").decode()
+            elif self.s.trust_railway_proxy:
+                # Enable only on Railway's HTTPS service domain; no public TCP proxy.
+                # Railway's edge supplies X-Real-IP (not a user-selected XFF chain).
+                try:
+                    ip = str(ipaddress.ip_address(headers.get(b"x-real-ip", b"").decode()))
+                except ValueError:
+                    pass
             minute = int(time.time() // 60)
             group = "ai" if scope["path"] in {"/api/v1/analysis", "/api/v1/chat"} else "general"
             key = hmac.new(

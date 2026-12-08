@@ -1,5 +1,6 @@
+import { localizedData } from "../i18n";
 import { z } from "zod";
-export const categories = {
+export const categories = localizedData({
   safe: "Қауіпсіз мәтін",
   cyberbullying: "Кибербуллинг",
   harassment: "Қорлау және кемсіту",
@@ -9,13 +10,13 @@ export const categories = {
   discrimination: "Дискриминация",
   manipulation: "Манипуляция және эмоционалдық қысым",
   insufficient_context: "Контекст жеткіліксіз",
-} as const;
-export const risks = {
+} as const);
+export const risks = localizedData({
   low: "Төмен",
   moderate: "Орташа",
   high: "Жоғары",
   urgent: "Шұғыл назар аударуды қажет етеді",
-} as const;
+} as const);
 export const categorySchema = z.enum(
   Object.keys(categories) as [
     keyof typeof categories,
@@ -24,6 +25,7 @@ export const categorySchema = z.enum(
 );
 export const riskSchema = z.enum(["low", "moderate", "high", "urgent"]);
 export const resultSchema = z.object({
+  locale: z.enum(["kk", "ru"]).optional(),
   schema_version: z.literal("1.0"),
   primary_category: categorySchema,
   secondary_categories: z.array(categorySchema),

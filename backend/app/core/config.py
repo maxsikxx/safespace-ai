@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     ai_max_chat_messages: int = 24
     ai_max_output_tokens: int = 1800
     ai_concurrency: int = 8
+    ai_chat_deadline_seconds: float = 4.5
+    ai_gemini_thinking_level: str = ""
+    static_dir: str = ""
+    trust_railway_proxy: bool = False
     rate_ai_per_minute: int = 12
     rate_general_per_minute: int = 90
     rate_limit_secret: SecretStr = SecretStr("development-only-local-rate-secret")
@@ -65,6 +69,10 @@ class Settings(BaseSettings):
             raise ValueError("Invalid AI operational limits")
         if not 1 <= self.ai_timeout_seconds <= 45 or not 1 <= self.assistance_retention_days <= 365:
             raise ValueError("Invalid timeout or retention")
+        if not 0.1 <= self.ai_chat_deadline_seconds <= 4.5:
+            raise ValueError("Chat deadline must be between 0.1 and 4.5 seconds")
+        if self.ai_gemini_thinking_level not in {"", "minimal", "low", "medium", "high"}:
+            raise ValueError("Unsupported Gemini thinking level")
         if min(self.rate_ai_per_minute, self.rate_general_per_minute) < 1:
             raise ValueError("Rate limits must be positive")
         if self.assistance_mode not in {"disabled", "live"}:

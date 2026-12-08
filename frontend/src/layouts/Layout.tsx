@@ -1,3 +1,4 @@
+import { localizedData, useLocale, t, setLocale } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
@@ -18,20 +19,21 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { Logo, MobileMenu } from "../components/ui";
-const primary = [
+const primary = localizedData([
   ["/", "Басты бет", Home],
   ["/analyze", "Мәтінді талдау", ScanText],
   ["/assistant", "Психологиялық көмекші", MessageCircleHeart],
   ["/assessment", "Эмоциялық жағдай", Brain],
   ["/assistance", "Анонимді көмек", HandHeart],
-] as const;
-const secondary = [
+] as const);
+const secondary = localizedData([
   ["/resources", "Цифрлық қауіпсіздік", BookOpen],
   ["/help-centers", "Көмек қызметтері", LifeBuoy],
   ["/history", "Талдау тарихы", History],
   ["/statistics", "Статистика", ChartNoAxesCombined],
-] as const;
+] as const);
 export default function Layout() {
+  const locale = useLocale();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const reduced = useReducedMotion();
@@ -40,9 +42,9 @@ export default function Layout() {
     [
       ...primary,
       ...secondary,
-      ["/privacy", "Құпиялылық саясаты"],
-      ["/about", "Платформа туралы"],
-    ].find(([path]) => path === location.pathname)?.[1] || "Бет табылмады";
+      ["/privacy", t("Құпиялылық саясаты")],
+      ["/about", t("Платформа туралы")],
+    ].find(([path]) => path === location.pathname)?.[1] || t("Бет табылмады");
   useEffect(() => {
     document.title = `${current} — SafeSpace AI`;
     window.scrollTo({ top: 0 });
@@ -53,14 +55,16 @@ export default function Layout() {
   }, [location.pathname, current]);
   const nav = (
     <>
-      <div className="nav-caption">СІЗГЕ АРНАЛҒАН ҚОЛДАУ</div>
+      <div className="nav-caption">{t("СІЗГЕ АРНАЛҒАН ҚОЛДАУ")}</div>
       {primary.map(([path, label, Icon]) => (
         <NavLink key={path} to={path} end onClick={() => setOpen(false)}>
           <Icon size={20} />
           {label}
         </NavLink>
       ))}
-      <div className="nav-caption secondary-caption">ПАЙДАЛЫ АҚПАРАТ</div>
+      <div className="nav-caption secondary-caption">
+        {t("ПАЙДАЛЫ АҚПАРАТ")}
+      </div>
       {secondary.map(([path, label, Icon]) => (
         <NavLink key={path} to={path} onClick={() => setOpen(false)}>
           <Icon size={20} />
@@ -72,24 +76,43 @@ export default function Layout() {
   return (
     <>
       <a className="skip-link" href="#main-content">
-        Негізгі мазмұнға өту
+        {t("Негізгі мазмұнға өту")}
       </a>
       <header className="topbar">
-        <Link to="/" aria-label="SafeSpace AI — Басты бет">
+        <Link to="/" aria-label={t("SafeSpace AI — Басты бет")}>
           <Logo />
         </Link>
         <div className="topbar-right">
-          <span className="locale">
-            ҚАЗ <span>Қазақстан</span>
-          </span>
-          <Link className="urgent-link" to="/help-centers">
+          <div className="language-switch" role="group" aria-label="Тіл / Язык">
+            <button
+              type="button"
+              lang="kk"
+              aria-pressed={locale === "kk"}
+              onClick={() => setLocale("kk")}
+            >
+              ҚАЗ
+            </button>
+            <button
+              type="button"
+              lang="ru"
+              aria-pressed={locale === "ru"}
+              onClick={() => setLocale("ru")}
+            >
+              РУС
+            </button>
+          </div>
+          <Link
+            className="urgent-link"
+            to="/help-centers"
+            aria-label={t("Шұғыл көмек")}
+          >
             <PhoneCall size={17} />
-            Шұғыл көмек
+            {t("Шұғыл көмек")}
           </Link>
           <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger
               className="icon-button menu-trigger"
-              aria-label="Мәзірді ашу"
+              aria-label={t("Мәзірді ашу")}
             >
               <Menu />
             </Dialog.Trigger>
@@ -101,19 +124,22 @@ export default function Layout() {
       </header>
       <div className="app-shell">
         <aside className="sidebar">
-          <nav aria-label="Негізгі навигация">{nav}</nav>
+          <nav aria-label={t("Негізгі навигация")}>{nav}</nav>
           <div className="sidebar-note">
             <LockKeyhole size={22} />
             <strong>
-              Сіздің кеңістігіңіз.
+              {t("Сіздің кеңістігіңіз.")}
               <br />
-              Сіздің таңдауыңыз.
+              {t("Сіздің таңдауыңыз.")}
             </strong>
-            <p>Тіркелу қажет емес. Жергілікті тарихты өзіңіз басқарасыз.</p>
-            <Link to="/privacy">Құпиялылық туралы</Link>
+            <p>
+              {t("Тіркелу қажет емес. Жергілікті тарихты өзіңіз басқарасыз.")}
+            </p>
+            <Link to="/privacy">{t("Құпиялылық туралы")}</Link>
           </div>
           <Link className="sidebar-about" to="/about">
-            <ShieldCheck size={16} /> Платформа туралы
+            <ShieldCheck size={16} />
+            {t("Платформа туралы")}
           </Link>
         </aside>
         <div className="main-wrap">
@@ -138,14 +164,15 @@ export default function Layout() {
           </main>
           <footer>
             <span>© {new Date().getFullYear()} SafeSpace AI</span>
-            <nav aria-label="Қосымша навигация">
-              <Link to="/privacy">Құпиялылық</Link>
-              <Link to="/about">Платформа туралы</Link>
-              <Link to="/help-centers">Көмек қызметтері</Link>
+            <nav aria-label={t("Қосымша навигация")}>
+              <Link to="/privacy">{t("Құпиялылық")}</Link>
+              <Link to="/about">{t("Платформа туралы")}</Link>
+              <Link to="/help-centers">{t("Көмек қызметтері")}</Link>
             </nav>
             <p>
-              Ақпараттық қолдау. Кәсіби көмек пен шұғыл қызметтердің орнын
-              алмастырмайды.
+              {t(
+                "Ақпараттық қолдау. Кәсіби көмек пен шұғыл қызметтердің орнын алмастырмайды.",
+              )}
             </p>
           </footer>
         </div>

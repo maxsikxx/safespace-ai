@@ -15,7 +15,7 @@ class SyntheticProvider:
     async def structured(self, prompt, messages, schema, model):
         if schema is SafetyReview:
             return SafetyReview(
-                safe=True, in_scope=True, kazakh=True, contains_unverified_contacts=False
+                safe=True, in_scope=True, language_matches=True, contains_unverified_contacts=False
             )
         raw = json.loads(messages[-1]["content"])
         text = raw["text"]

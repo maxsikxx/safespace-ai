@@ -1,3 +1,4 @@
+import { localizedData, t, useLocale } from "../../i18n";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -13,41 +14,43 @@ import {
   PageHeading,
   copyText,
 } from "../../components/ui";
-const categoryNames = {
+const categoryNames = localizedData({
   psychologist: "Психолог көмегі",
   social: "Әлеуметтік қызметкер кеңесі",
   cyberbullying: "Кибербуллинг бойынша кеңес",
   safety: "Қауіпсіздік бойынша көмек",
   other: "Басқа мәселе",
-};
-const states: Record<string, string> = {
+});
+const states: Record<string, string> = localizedData({
   pending: "Жеткізілуі тексерілуде",
   delivered: "Ұйымға жеткізілді",
   accepted: "Ұйым қабылдады",
   failed: "Жеткізу расталмады",
   closed: "Ұйым өтінішті жапты",
-};
-const schema = z.object({
-  category: z.enum([
-    "psychologist",
-    "social",
-    "cyberbullying",
-    "safety",
-    "other",
-  ]),
-  description: z
-    .string()
-    .trim()
-    .min(10, "Жағдайды кемінде 10 таңбамен сипаттаңыз.")
-    .max(3000),
-  requested_help: z
-    .string()
-    .trim()
-    .min(2, "Қандай көмек қажет екенін жазыңыз.")
-    .max(300),
 });
-type Fields = z.infer<typeof schema>;
+const makeSchema = () =>
+  z.object({
+    category: z.enum([
+      "psychologist",
+      "social",
+      "cyberbullying",
+      "safety",
+      "other",
+    ]),
+    description: z
+      .string()
+      .trim()
+      .min(10, t("Жағдайды кемінде 10 таңбамен сипаттаңыз."))
+      .max(3000),
+    requested_help: z
+      .string()
+      .trim()
+      .min(2, t("Қандай көмек қажет екенін жазыңыз."))
+      .max(300),
+  });
+type Fields = z.infer<ReturnType<typeof makeSchema>>;
 export default function Assistance() {
+  useLocale();
   const status = useQuery({
     queryKey: ["assistance"],
     queryFn: () =>
@@ -59,7 +62,7 @@ export default function Assistance() {
       }>("/assistance/status"),
   });
   const form = useForm<Fields>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(makeSchema()),
     defaultValues: {
       category: "psychologist",
       description: "",
@@ -85,12 +88,12 @@ export default function Assistance() {
     try {
       if (!status.data?.enabled) {
         await copyText(
-          `Көмек түрі: ${categoryNames[data.category]}\nЖағдай: ${data.description}\nҚажетті қолдау: ${data.requested_help}`,
+          `${t("Көмек түрі:")} ${categoryNames[data.category]}\n${t("Жағдай:")} ${data.description}\n${t("Қажетті қолдау:")} ${data.requested_help}`,
         );
-        setMessage("Мәтін көшірілді. Өтініш ешбір ұйымға жіберілген жоқ.");
+        setMessage(t("Мәтін көшірілді. Өтініш ешбір ұйымға жіберілген жоқ."));
       } else {
         if (!consent) {
-          setError("Ұйымға жіберуге келісім қажет.");
+          setError(t("Ұйымға жіберуге келісім қажет."));
           return;
         }
         const payload = JSON.stringify(data);
@@ -106,7 +109,7 @@ export default function Assistance() {
         setToken(value.token);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Әрекет орындалмады.");
+      setError(e instanceof Error ? e.message : t("Әрекет орындалмады."));
     } finally {
       setBusy(false);
     }
@@ -114,15 +117,17 @@ export default function Assistance() {
   return (
     <>
       <PageHeading
-        eyebrow="КӨМЕК СҰРАУ — МАҢЫЗДЫ ҚАДАМ"
-        title="Анонимді көмек сұрау"
-        description="Жағдайыңызды жеке мәліметтерсіз сипаттап, көмекке жүгінуге дайындалыңыз. Толық анонимдікке кепілдік берілмейді."
+        eyebrow={t("КӨМЕК СҰРАУ — МАҢЫЗДЫ ҚАДАМ")}
+        title={t("Анонимді көмек сұрау")}
+        description={t(
+          "Жағдайыңызды жеке мәліметтерсіз сипаттап, көмекке жүгінуге дайындалыңыз. Толық анонимдікке кепілдік берілмейді.",
+        )}
       />
       <div className="two-column">
         <section className="panel">
           <div className="panel-title">
             <HandHeart />
-            <h2>Қолдау сұрауын дайындау</h2>
+            <h2>{t("Қолдау сұрауын дайындау")}</h2>
           </div>
           {status.isPending ? (
             <Loading />
@@ -130,14 +135,14 @@ export default function Assistance() {
             <Notice tone="error">
               {status.error.message}
               <button className="text-link" onClick={() => status.refetch()}>
-                Қайта тексеру
+                {t("Қайта тексеру")}
               </button>
             </Notice>
           ) : (
             <Notice>{status.data.message_kk}</Notice>
           )}
           <form noValidate onSubmit={form.handleSubmit(act)}>
-            <label htmlFor="issue-category">Мәселе санаты</label>
+            <label htmlFor="issue-category">{t("Мәселе санаты")}</label>
             <select id="issue-category" {...form.register("category")}>
               {Object.entries(categoryNames).map(([key, label]) => (
                 <option key={key} value={key}>
@@ -145,12 +150,14 @@ export default function Assistance() {
                 </option>
               ))}
             </select>
-            <label htmlFor="situation">Жағдайдың қысқаша сипаттамасы</label>
+            <label htmlFor="situation">
+              {t("Жағдайдың қысқаша сипаттамасы")}
+            </label>
             <textarea
               id="situation"
               rows={7}
               maxLength={3000}
-              placeholder="Не болғанын жеке мәліметсіз сипаттаңыз…"
+              placeholder={t("Не болғанын жеке мәліметсіз сипаттаңыз…")}
               {...form.register("description")}
             />
             {form.formState.errors.description && (
@@ -158,11 +165,11 @@ export default function Assistance() {
                 {form.formState.errors.description.message}
               </p>
             )}
-            <label htmlFor="requested-help">Қандай көмек қажет?</label>
+            <label htmlFor="requested-help">{t("Қандай көмек қажет?")}</label>
             <input
               id="requested-help"
               maxLength={300}
-              placeholder="Мысалы, келесі қадамды таңдауға кеңес"
+              placeholder={t("Мысалы, келесі қадамды таңдауға кеңес")}
               {...form.register("requested_help")}
             />
             {form.formState.errors.requested_help && (
@@ -178,22 +185,23 @@ export default function Assistance() {
                   onChange={(e) => setConsent(e.target.checked)}
                 />
                 <span>
-                  Өтініш мәтінін «{status.data.organization_kk}» ұйымына
-                  жіберуге келісемін.{" "}
+                  {t("Өтініш мәтінін «")}
+                  {status.data.organization_kk}
+                  {t("» ұйымына жіберуге келісемін.")}{" "}
                   <a
                     href={status.data.privacy_url ?? "#"}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Ұйымның құпиялылық шарттары
+                    {t("Ұйымның құпиялылық шарттары")}
                   </a>
                 </span>
               </label>
             )}
             <p className="fine-print">
-              Аты-жөніңізді, ЖСН, мекенжайды немесе байланыс деректерін енгізу
-              қажет емес. Жіберу қосылса, ұйым сипаттама мен қажетті көмек түрін
-              алады.
+              {t(
+                "Аты-жөніңізді, ЖСН, мекенжайды немесе байланыс деректерін енгізу қажет емес. Жіберу қосылса, ұйым сипаттама мен қажетті көмек түрін алады.",
+              )}
             </p>
             {error && <Notice tone="error">{error}</Notice>}
             {message && <Notice tone="success">{message}</Notice>}
@@ -204,24 +212,26 @@ export default function Assistance() {
               }
             >
               {busy
-                ? "Орындалуда…"
+                ? t("Орындалуда…")
                 : status.data?.enabled
-                  ? "Өтінішті жіберу"
-                  : "Дайын мәтінді көшіру"}
+                  ? t("Өтінішті жіберу")
+                  : t("Дайын мәтінді көшіру")}
             </button>
           </form>
           {receipt && (
             <div className="receipt">
               <h3>{states[receipt.status]}</h3>
               <p>
-                Күйді тексеру кілтін қауіпсіз жерде сақтаңыз. Кілті бар адам
-                өтініш күйін көре алады.
+                {t(
+                  "Күйді тексеру кілтін қауіпсіз жерде сақтаңыз. Кілті бар адам өтініш күйін көре алады.",
+                )}
               </p>
               <code>{receipt.token}</code>
               {receipt.status === "failed" && (
                 <Notice tone="error">
-                  Жеткізу расталмады. Автоматты қайта жіберу орындалмайды. Шұғыл
-                  жағдайда жауапты күтпеңіз.
+                  {t(
+                    "Жеткізу расталмады. Автоматты қайта жіберу орындалмайды. Шұғыл жағдайда жауапты күтпеңіз.",
+                  )}
                 </Notice>
               )}
             </div>
@@ -240,13 +250,13 @@ export default function Assistance() {
                   setLookup(states[data.status]);
                 } catch (e) {
                   setError(
-                    e instanceof Error ? e.message : "Өтініш табылмады.",
+                    e instanceof Error ? e.message : t("Өтініш табылмады."),
                   );
                 }
               }}
             >
-              <h3>Өтініш күйін тексеру</h3>
-              <label htmlFor="status-token">Құпия тексеру кілті</label>
+              <h3>{t("Өтініш күйін тексеру")}</h3>
+              <label htmlFor="status-token">{t("Құпия тексеру кілті")}</label>
               <input
                 id="status-token"
                 value={token}
@@ -258,7 +268,7 @@ export default function Assistance() {
                 className="button secondary"
                 disabled={!/^[a-f0-9]{64}$/.test(token)}
               >
-                Күйін тексеру
+                {t("Күйін тексеру")}
               </button>
               {lookup && <p role="status">{lookup}</p>}
             </form>
@@ -267,12 +277,13 @@ export default function Assistance() {
         <aside className="context-column">
           <Crisis />
           <div className="panel">
-            <h3>Қауіпсіз байланыс</h3>
+            <h3>{t("Қауіпсіз байланыс")}</h3>
             <p>
-              Қиын жағдайды толық сипаттау міндетті емес. Қазір бөлісуге дайын
-              мәліметтен бастаңыз.
+              {t(
+                "Қиын жағдайды толық сипаттау міндетті емес. Қазір бөлісуге дайын мәліметтен бастаңыз.",
+              )}
             </p>
-            <Link to="/help-centers">Тексерілген көмек қызметтері</Link>
+            <Link to="/help-centers">{t("Тексерілген көмек қызметтері")}</Link>
           </div>
         </aside>
       </div>

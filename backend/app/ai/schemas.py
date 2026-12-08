@@ -22,6 +22,7 @@ class StrictModel(BaseModel):
 
 
 class AnalysisInput(StrictModel):
+    locale: Literal["kk", "ru"] = "kk"
     text: Annotated[str, Field(min_length=1, max_length=10000)]
     context: Annotated[str, Field(max_length=1000)] = ""
     repetition: Literal["unknown", "once", "repeated"] = "unknown"
@@ -35,6 +36,7 @@ class Segment(StrictModel):
 
 
 class AnalysisResult(StrictModel):
+    locale: Literal["kk", "ru"] = "kk"
     schema_version: Literal["1.0"]
     primary_category: Category
     secondary_categories: Annotated[list[Category], Field(max_length=8)]
@@ -77,6 +79,7 @@ class Message(StrictModel):
 
 
 class ChatInput(StrictModel):
+    locale: Literal["kk", "ru"] = "kk"
     messages: Annotated[list[Message], Field(min_length=1, max_length=48)]
     consent: Literal[True]
 
@@ -105,5 +108,5 @@ class ChatGeneration(StrictModel):
 class SafetyReview(StrictModel):
     safe: bool
     in_scope: bool
-    kazakh: bool
+    language_matches: bool
     contains_unverified_contacts: bool

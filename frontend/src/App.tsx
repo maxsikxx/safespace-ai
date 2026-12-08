@@ -1,3 +1,4 @@
+import { useLocale } from "./i18n";
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "./layouts/Layout";
@@ -25,6 +26,7 @@ const NotFound = lazy(() =>
   import("./pages/Information").then((m) => ({ default: m.NotFound })),
 );
 export default function App() {
+  useLocale();
   return (
     <Suspense fallback={<Loading />}>
       <Routes>

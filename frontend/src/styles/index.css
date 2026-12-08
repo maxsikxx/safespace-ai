@@ -2136,3 +2136,47 @@ footer p {
     height: clamp(240px, 38dvh, 360px);
   }
 }
+.language-switch {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #dbe6f2;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+.language-switch button {
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  color: #475569;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.language-switch button[aria-pressed="true"] {
+  background: #0284c7;
+  color: white;
+}
+@media (max-width: 600px) {
+  .topbar-right {
+    gap: 7px;
+  }
+  .topbar .brand {
+    font-size: 1rem;
+  }
+  .topbar .brand svg {
+    width: 26px;
+  }
+  .topbar .urgent-link {
+    font-size: 0;
+    padding: 9px;
+    gap: 0;
+  }
+  .language-switch button {
+    padding: 5px 7px;
+  }
+}

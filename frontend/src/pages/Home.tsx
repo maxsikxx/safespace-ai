@@ -1,3 +1,4 @@
+import { useLocale, t, localizedData } from "../i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { Crisis } from "../components/ui";
 function SafetyArt() {
+  useLocale();
   return (
     <div className="safety-art">
       <svg className="orbit" viewBox="0 0 480 400" aria-hidden="true">
@@ -63,8 +65,8 @@ function SafetyArt() {
           <MessageCircleHeart />
         </span>
         <div>
-          <strong>Әр сөз маңызды</strong>
-          <small>Қолдау тыңдаудан басталады</small>
+          <strong>{t("Әр сөз маңызды")}</strong>
+          <small>{t("Қолдау тыңдаудан басталады")}</small>
         </div>
       </div>
       <div className="art-label art-bottom">
@@ -72,15 +74,17 @@ function SafetyArt() {
           <ShieldCheck />
         </span>
         <div>
-          <strong>Қауіпсіздік — ортақ құндылық</strong>
-          <small>Өзіңізге қамқор болыңыз</small>
+          <strong>{t("Қауіпсіздік — ортақ құндылық")}</strong>
+          <small>{t("Өзіңізге қамқор болыңыз")}</small>
         </div>
       </div>
-      <span className="art-caption">ҚАУІПСІЗ ҚАРЫМ-ҚАТЫНАС КЕҢІСТІГІ</span>
+      <span className="art-caption">
+        {t("ҚАУІПСІЗ ҚАРЫМ-ҚАТЫНАС КЕҢІСТІГІ")}
+      </span>
     </div>
   );
 }
-const steps = [
+const steps = localizedData([
   [
     "Мәтінді енгізу",
     "Мазалаған хабарламаны енгізіңіз. Аты-жөн мен жеке мәліметтерді алып тастаңыз.",
@@ -97,48 +101,52 @@ const steps = [
     "Ұсыныс",
     "Өзіңізге сай қауіпсіздік қадамдарын таңдаңыз немесе адамнан көмек сұраңыз.",
   ],
-];
+]);
 export default function Home() {
+  useLocale();
   const [step, setStep] = useState(0);
   return (
     <>
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow">
-            <ShieldCheck size={16} /> СЕНІМ. ҚОЛДАУ. ҚАУІПСІЗДІК.
+            <ShieldCheck size={16} />
+            {t("СЕНІМ. ҚОЛДАУ. ҚАУІПСІЗДІК.")}
           </span>
           <h1>
-            Қауіпсіз цифрлық орта — <em>әр адамның құқығы</em>
+            {t("Қауіпсіз цифрлық орта —")}
+            <em>{t("әр адамның құқығы")}</em>
           </h1>
           <p>
-            SafeSpace AI — интернеттегі қорлау, кибербуллинг және агрессиялық
-            мазмұнды анықтауға, психологиялық қолдау алуға және қажетті көмекке
-            бағытталуға мүмкіндік беретін интеллектуалды платформа
+            {t(
+              "SafeSpace AI — интернеттегі қорлау, кибербуллинг және агрессиялық мазмұнды анықтауға, психологиялық қолдау алуға және қажетті көмекке бағытталуға мүмкіндік беретін интеллектуалды платформа",
+            )}
           </p>
           <div className="actions">
             <Link className="button primary" to="/analyze">
               <ScanText size={18} />
-              Мәтінді талдау
+              {t("Мәтінді талдау")}
             </Link>
             <Link className="button secondary" to="/assistant">
-              Психологиялық көмек алу
+              {t("Психологиялық көмек алу")}
             </Link>
           </div>
           <Link className="quiet-link" to="/assistance">
-            <HandHeart size={17} /> Анонимді көмек
+            <HandHeart size={17} />
+            {t("Анонимді көмек")}
           </Link>
           <div className="hero-trust">
             <span>
               <Check size={15} />
-              Тіркелусіз
+              {t("Тіркелусіз")}
             </span>
             <span>
               <Check size={15} />
-              Қазақ тілінде
+              {t("Қазақ тілінде")}
             </span>
             <span>
               <Check size={15} />
-              Таңдау өзіңізде
+              {t("Таңдау өзіңізде")}
             </span>
           </div>
         </div>
@@ -147,31 +155,35 @@ export default function Home() {
       <section className="section">
         <div className="section-title">
           <div>
-            <span className="eyebrow">АЛҒАШҚЫ ҚАДАМ</span>
-            <h2>Бүгін сізге қандай қолдау керек?</h2>
+            <span className="eyebrow">{t("АЛҒАШҚЫ ҚАДАМ")}</span>
+            <h2>{t("Бүгін сізге қандай қолдау керек?")}</h2>
           </div>
-          <p>Өзіңізге ыңғайлы жолды таңдаңыз.</p>
+          <p>{t("Өзіңізге ыңғайлы жолды таңдаңыз.")}</p>
         </div>
         <div className="feature-grid">
           {[
             [
               ScanText,
-              "Мәтінді талдау",
-              "Хабарламадағы ықтимал қорлау, қысым мен қауіп белгілерін түсініңіз.",
+              t("Мәтінді талдау"),
+              t(
+                "Хабарламадағы ықтимал қорлау, қысым мен қауіп белгілерін түсініңіз.",
+              ),
               "/analyze",
               "blue",
             ],
             [
               MessageCircleHeart,
-              "Сізді тыңдайтын көмекші",
-              "Сезіміңізбен бөлісіп, келесі қадамыңызды ойластырыңыз.",
+              t("Сізді тыңдайтын көмекші"),
+              t("Сезіміңізбен бөлісіп, келесі қадамыңызды ойластырыңыз."),
               "/assistant",
               "purple",
             ],
             [
               Brain,
-              "Өзіңізге көңіл бөліңіз",
-              "Қысқа сұрақтар арқылы эмоциялық жағдайыңызға назар аударыңыз.",
+              t("Өзіңізге көңіл бөліңіз"),
+              t(
+                "Қысқа сұрақтар арқылы эмоциялық жағдайыңызға назар аударыңыз.",
+              ),
               "/assessment",
               "green",
             ],
@@ -188,7 +200,7 @@ export default function Home() {
                 </span>
                 <h3>{title as string}</h3>
                 <p>{desc as string}</p>
-                <span className="card-action">Бастау</span>
+                <span className="card-action">{t("Бастау")}</span>
               </Link>
             );
           })}
@@ -196,18 +208,23 @@ export default function Home() {
       </section>
       <section className="workflow section">
         <div>
-          <span className="eyebrow">ҚАЛАЙ ЖҰМЫС ІСТЕЙДІ?</span>
+          <span className="eyebrow">{t("ҚАЛАЙ ЖҰМЫС ІСТЕЙДІ?")}</span>
           <h2>
-            Түсінуден — <br />
-            қауіпсіз әрекетке
+            {t("Түсінуден —")}
+            <br />
+            {t("қауіпсіз әрекетке")}
           </h2>
-          <p>AI тұжырымы — кеңес. Ол диагноз немесе құқықтық қорытынды емес.</p>
+          <p>
+            {t(
+              "AI тұжырымы — кеңес. Ол диагноз немесе құқықтық қорытынды емес.",
+            )}
+          </p>
         </div>
         <div className="workflow-main">
           <div
             className="step-tabs"
             role="tablist"
-            aria-label="Талдау қадамдары"
+            aria-label={t("Талдау қадамдары")}
           >
             {steps.map(([title], i) => (
               <button
@@ -241,47 +258,49 @@ export default function Home() {
       <section className="split-section section">
         <div className="editorial-card">
           <BookIcon />
-          <span className="eyebrow">ЦИФРЛЫҚ САУАТТЫЛЫҚ</span>
+          <span className="eyebrow">{t("ЦИФРЛЫҚ САУАТТЫЛЫҚ")}</span>
           <h2>
-            Әзіл мен қорлаудың
+            {t("Әзіл мен қорлаудың")}
             <br />
-            арасын ажырату
+            {t("арасын ажырату")}
           </h2>
           <p>
-            Жағымсыз хабарламаны елемеу әрдайым оңай емес. Қайталанатын қысым
-            белгілерін танып, дәлелді қауіпсіз сақтау мен шағымдану жолдарын
-            біліңіз.
+            {t(
+              "Жағымсыз хабарламаны елемеу әрдайым оңай емес. Қайталанатын қысым белгілерін танып, дәлелді қауіпсіз сақтау мен шағымдану жолдарын біліңіз.",
+            )}
           </p>
           <Link className="text-link" to="/resources">
-            Қауіпсіздік нұсқаулығын оқу
+            {t("Қауіпсіздік нұсқаулығын оқу")}
           </Link>
         </div>
         <div className="support-card">
           <MessageCircleHeart size={34} />
           <h2>
-            Бәрін жалғыз көтеру
+            {t("Бәрін жалғыз көтеру")}
             <br />
-            міндетті емес
+            {t("міндетті емес")}
           </h2>
           <p>
-            Сенетін адаммен сөйлесу — көмекке бастайтын қадам. Ойыңызды
-            жинақтап, қолдау сұрауға дайындалуға болады.
+            {t(
+              "Сенетін адаммен сөйлесу — көмекке бастайтын қадам. Ойыңызды жинақтап, қолдау сұрауға дайындалуға болады.",
+            )}
           </p>
           <Link className="button secondary" to="/assistance">
-            Өтініш дайындау
+            {t("Өтініш дайындау")}
           </Link>
         </div>
       </section>
       <section className="trust-strip">
         <LockKeyhole size={30} />
         <div>
-          <h3>Құпиялылық — саналы таңдау</h3>
+          <h3>{t("Құпиялылық — саналы таңдау")}</h3>
           <p>
-            Талдау мәтінін серверде сақтамаймыз. AI-ға жіберу мен браузерге
-            сақтау тек келісіміңізбен орындалады.
+            {t(
+              "Талдау мәтінін серверде сақтамаймыз. AI-ға жіберу мен браузерге сақтау тек келісіміңізбен орындалады.",
+            )}
           </p>
         </div>
-        <Link to="/privacy">Толығырақ</Link>
+        <Link to="/privacy">{t("Толығырақ")}</Link>
       </section>
       <div className="section">
         <Crisis compact />
@@ -290,6 +309,7 @@ export default function Home() {
   );
 }
 function BookIcon() {
+  useLocale();
   return (
     <span className="editorial-decoration" aria-hidden="true">
       <Sparkles size={64} />

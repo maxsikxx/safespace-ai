@@ -1,3 +1,4 @@
+import { useLocale, t } from "../../i18n";
 import {
   BarChart,
   Bar,
@@ -15,6 +16,7 @@ import { statistics } from "../../services/history";
 import { useHistory } from "../history/History";
 import { Empty, Loading, Notice, PageHeading } from "../../components/ui";
 export default function Statistics() {
+  useLocale();
   const history = useHistory();
   const reduced = useReducedMotion();
   const data = statistics(history.data?.records ?? []);
@@ -29,36 +31,38 @@ export default function Statistics() {
   return (
     <>
       <PageHeading
-        eyebrow="ЖЕКЕ ЖЕРГІЛІКТІ ДЕРЕКТЕР"
-        title="Статистика"
-        description="Тек осы браузерде сақтауға келісім берген талдауларыңыз. Бұл қоғамдағы жағдайдың көрсеткіші емес."
+        eyebrow={t("ЖЕКЕ ЖЕРГІЛІКТІ ДЕРЕКТЕР")}
+        title={t("Статистика")}
+        description={t(
+          "Тек осы браузерде сақтауға келісім берген талдауларыңыз. Бұл қоғамдағы жағдайдың көрсеткіші емес.",
+        )}
       />
       {history.isPending ? (
         <Loading />
       ) : history.isError ? (
-        <Notice tone="error">Статистиканы жүктеу мүмкін болмады.</Notice>
+        <Notice tone="error">{t("Статистиканы жүктеу мүмкін болмады.")}</Notice>
       ) : !data.total ? (
         <Empty />
       ) : (
         <>
           <div className="stats-summary">
             <div className="panel">
-              <span>Сақталған талдау</span>
+              <span>{t("Сақталған талдау")}</span>
               <strong>{data.total}</strong>
             </div>
             <div className="panel">
-              <span>Кездескен санат</span>
+              <span>{t("Кездескен санат")}</span>
               <strong>{data.categories.length}</strong>
             </div>
             <div className="panel">
-              <span>Талдау сақталған күн</span>
+              <span>{t("Талдау сақталған күн")}</span>
               <strong>{data.days.length}</strong>
             </div>
           </div>
           <div className="chart-grid">
             {[
-              ["Санаттар бойынша", byCategory],
-              ["Қауіп деңгейі бойынша", byRisk],
+              [t("Санаттар бойынша"), byCategory],
+              [t("Қауіп деңгейі бойынша"), byRisk],
             ].map(([title, values]) => (
               <section className="panel" key={title as string}>
                 <h2>{title as string}</h2>
@@ -74,7 +78,7 @@ export default function Statistics() {
                       <Tooltip />
                       <Bar
                         dataKey="count"
-                        name="Талдау саны"
+                        name={t("Талдау саны")}
                         fill="#0284c7"
                         radius={[5, 5, 0, 0]}
                         isAnimationActive={!reduced}
@@ -94,7 +98,7 @@ export default function Statistics() {
             ))}
           </div>
           <section className="panel">
-            <h2>Күндер бойынша талдаулар</h2>
+            <h2>{t("Күндер бойынша талдаулар")}</h2>
             <div className="chart" aria-hidden="true">
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart
@@ -107,7 +111,7 @@ export default function Statistics() {
                   <Line
                     type="monotone"
                     dataKey="count"
-                    name="Талдау саны"
+                    name={t("Талдау саны")}
                     stroke="#0284c7"
                     strokeWidth={3}
                     isAnimationActive={!reduced}
@@ -116,12 +120,12 @@ export default function Statistics() {
               </ResponsiveContainer>
             </div>
             <details>
-              <summary>Кесте түрінде көру</summary>
+              <summary>{t("Кесте түрінде көру")}</summary>
               <table>
                 <thead>
                   <tr>
-                    <th>Күн</th>
-                    <th>Талдау саны</th>
+                    <th>{t("Күн")}</th>
+                    <th>{t("Талдау саны")}</th>
                   </tr>
                 </thead>
                 <tbody>

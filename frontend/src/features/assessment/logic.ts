@@ -1,4 +1,5 @@
-export const questions = [
+import { localizedData } from "../../i18n";
+export const questions = localizedData([
   {
     id: "wellbeing",
     title: "Соңғы уақытта өзіңізді қалай сезінесіз?",
@@ -75,7 +76,7 @@ export const questions = [
     suggestion:
       "Қауіпті байланысқа жауап бермей, қауіпсіздік нұсқаулығын қараңыз. Тікелей қауіп болса, шұғыл көмекке жүгініңіз.",
   },
-];
+]);
 export function reflect(answers: (number | null)[]) {
   return {
     incomplete: answers.some((a) => a === null),

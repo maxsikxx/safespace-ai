@@ -162,6 +162,9 @@ def test_production_rejects_insecure():
 
 
 class StubProvider:
+    async def converse(self, prompt, messages, schema, model):
+        return schema.model_validate({"reply_kk": "Сізді тыңдауға дайынмын."})
+
     def __init__(self, result=None, route=None):
         self.result, self.route = result, route
         self.prompts = []
@@ -170,7 +173,7 @@ class StubProvider:
         self.prompts.append((prompt, messages))
         if schema is SafetyReview:
             return SafetyReview(
-                safe=True, in_scope=True, kazakh=True, contains_unverified_contacts=False
+                safe=True, in_scope=True, language_matches=True, contains_unverified_contacts=False
             )
         return schema.model_validate(self.result)
 

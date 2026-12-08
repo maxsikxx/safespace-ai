@@ -12,14 +12,17 @@ from redis.asyncio import from_url
 from sqlalchemy import create_engine, text
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.ai.providers.http import make_provider
 from app.ai.schemas import AnalysisInput, ChatInput
 from app.ai.service import AIService
 from app.core.config import get_settings
 from app.core.errors import ServiceError
+from app.core.i18n import error_message, language
 from app.middleware.security import SecurityMiddleware
 from app.services.assistance import DISABLED, AssistanceInput, AssistanceService, StatusInput
+from app.web import SPAFiles
 
 RESOURCES = Path(__file__).parent / "resources"
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -87,6 +90,7 @@ def create_app(settings=None, provider_override=None):
         allow_credentials=False,
     )
     app.add_middleware(SecurityMiddleware, settings=s, state=app.state)
+    app.add_middleware(GZipMiddleware, minimum_size=1000)
 
     def ok(request, data):
         return {"success": True, "data": data, "request_id": request.state.request_id}
@@ -95,7 +99,11 @@ def create_app(settings=None, provider_override=None):
         return JSONResponse(
             {
                 "success": False,
-                "error": {"code": code, "message_kk": message},
+                "error": {
+                    "code": code,
+                    "message_kk": message,
+                    "message": error_message(code, message, language(request.headers)),
+                },
                 "request_id": getattr(request.state, "request_id", ""),
             },
             status_code=status,
@@ -174,7 +182,7 @@ def create_app(settings=None, provider_override=None):
 
     @app.post("/api/v1/chat")
     async def chat(request: Request, body: ChatInput):
-        async with asyncio.timeout(165):
+        async with asyncio.timeout(s.ai_chat_deadline_seconds):
             return ok(request, await app.state.ai.chat(body))
 
     @app.get("/api/v1/resources")
@@ -220,6 +228,8 @@ def create_app(settings=None, provider_override=None):
                 request, await app.state.assistance.callback(await request.body(), request.headers)
             )
 
+    if s.static_dir:
+        app.mount("/", SPAFiles(directory=s.static_dir, html=True), name="frontend")
     return app
 
 

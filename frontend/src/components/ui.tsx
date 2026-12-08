@@ -1,3 +1,4 @@
+import { useLocale, t } from "../i18n";
 import { Component, type ReactNode, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -12,6 +13,7 @@ import {
 import { Link } from "react-router-dom";
 import { risks, type Analysis } from "../types";
 export function Logo({ compact = false }: { compact?: boolean }) {
+  useLocale();
   return (
     <span className="brand">
       <svg viewBox="0 0 48 52" fill="none" aria-hidden="true">
@@ -31,7 +33,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <span>
           SafeSpace <b>AI</b>
-          <small>ЦИФРЛЫҚ ҚАУІПСІЗДІК ПЕН ҚОЛДАУ</small>
+          <small>{t("ЦИФРЛЫҚ ҚАУІПСІЗДІК ПЕН ҚОЛДАУ")}</small>
         </span>
       )}
     </span>
@@ -44,6 +46,7 @@ export function Notice({
   children: ReactNode;
   tone?: "info" | "error" | "success";
 }) {
+  useLocale();
   const Icon =
     tone === "error" ? AlertTriangle : tone === "success" ? Check : Info;
   return (
@@ -57,45 +60,54 @@ export function Notice({
   );
 }
 export function Loading() {
+  useLocale();
   return (
     <div className="loading" role="status">
-      <LoaderCircle className="spin" /> Жүктелуде…
+      <LoaderCircle className="spin" />
+      {t("Жүктелуде…")}
     </div>
   );
 }
 export function Empty() {
+  useLocale();
   return (
     <div className="empty">
       <ShieldCheck size={42} />
-      <h2>Әзірге талдау тарихы жоқ</h2>
-      <p>Әзірге талдау тарихы жоқ. Алғашқы мәтініңізді тексеріп көріңіз.</p>
+      <h2>{t("Әзірге талдау тарихы жоқ")}</h2>
+      <p>
+        {t("Әзірге талдау тарихы жоқ. Алғашқы мәтініңізді тексеріп көріңіз.")}
+      </p>
       <Link className="button primary" to="/analyze">
-        Мәтінді талдау
+        {t("Мәтінді талдау")}
       </Link>
     </div>
   );
 }
 export function Crisis({ compact = false }: { compact?: boolean }) {
+  useLocale();
   return (
     <aside
       className={"crisis " + (compact ? "compact" : "")}
-      aria-label="Шұғыл көмек"
+      aria-label={t("Шұғыл көмек")}
     >
       <PhoneCall size={24} />
       <div>
-        <strong>Қазір қауіп төніп тұр ма?</strong>
+        <strong>{t("Қазір қауіп төніп тұр ма?")}</strong>
         <p>
-          Тікелей қауіп болса, Қазақстанда <a href="tel:112">112</a> немесе{" "}
-          <a href="tel:103">103</a> нөміріне хабарласыңыз.
+          {t("Тікелей қауіп болса, Қазақстанда")} <a href="tel:112">112</a>{" "}
+          {t("немесе")} <a href="tel:103">103</a> {t("нөміріне хабарласыңыз.")}
           {!compact &&
-            " Мүмкін болса, қауіпсіз жерге барып, сенетін адамыңыздан жаныңызда болуын сұраңыз. Біз қызметтерге автоматты түрде хабарласпаймыз."}
+            t(
+              " Мүмкін болса, қауіпсіз жерге барып, сенетін адамыңыздан жаныңызда болуын сұраңыз. Біз қызметтерге автоматты түрде хабарласпаймыз.",
+            )}
         </p>
-        <Link to="/help-centers">Көмек қызметтерін көру</Link>
+        <Link to="/help-centers">{t("Көмек қызметтерін көру")}</Link>
       </div>
     </aside>
   );
 }
 export function RiskBadge({ risk }: { risk: Analysis["risk_level"] }) {
+  useLocale();
   return (
     <span className={"risk " + risk}>
       <ShieldCheck size={16} />
@@ -112,6 +124,7 @@ export function PageHeading({
   title: string;
   description: string;
 }) {
+  useLocale();
   return (
     <header className="page-heading">
       <span className="eyebrow">{eyebrow}</span>
@@ -133,6 +146,7 @@ export function Confirm({
   onConfirm: () => Promise<void> | void;
   danger?: boolean;
 }) {
+  useLocale();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -149,7 +163,7 @@ export function Confirm({
           {error && <Notice tone="error">{error}</Notice>}
           <div className="actions">
             <Dialog.Close className="button secondary" disabled={busy}>
-              Бас тарту
+              {t("Бас тарту")}
             </Dialog.Close>
             <button
               className="button danger"
@@ -160,13 +174,15 @@ export function Confirm({
                   await onConfirm();
                   setOpen(false);
                 } catch {
-                  setError("Әрекетті орындау мүмкін болмады. Қайта көріңіз.");
+                  setError(
+                    t("Әрекетті орындау мүмкін болмады. Қайта көріңіз."),
+                  );
                 } finally {
                   setBusy(false);
                 }
               }}
             >
-              {busy ? "Орындалуда…" : "Растау"}
+              {busy ? t("Орындалуда…") : t("Растау")}
             </button>
           </div>
         </Dialog.Content>
@@ -175,15 +191,19 @@ export function Confirm({
   );
 }
 export function MobileMenu({ children }: { children: ReactNode }) {
+  useLocale();
   return (
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className="mobile-panel">
-        <Dialog.Title>Мәзір</Dialog.Title>
+        <Dialog.Title>{t("Мәзір")}</Dialog.Title>
         <Dialog.Description className="sr-only">
-          Платформа бөлімдері
+          {t("Платформа бөлімдері")}
         </Dialog.Description>
-        <Dialog.Close className="icon-button close" aria-label="Мәзірді жабу">
+        <Dialog.Close
+          className="icon-button close"
+          aria-label={t("Мәзірді жабу")}
+        >
           <X />
         </Dialog.Close>
         {children}
@@ -203,10 +223,10 @@ export class ErrorBoundary extends Component<
     if (this.state.failed)
       return (
         <main className="container empty">
-          <h1>Бетті ашу мүмкін болмады</h1>
-          <p>Бетті жаңартып, қайта көріңіз.</p>
+          <h1>{t("Бетті ашу мүмкін болмады")}</h1>
+          <p>{t("Бетті жаңартып, қайта көріңіз.")}</p>
           <button className="button primary" onClick={() => location.reload()}>
-            Қайта жүктеу
+            {t("Қайта жүктеу")}
           </button>
         </main>
       );

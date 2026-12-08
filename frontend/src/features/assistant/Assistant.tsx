@@ -1,3 +1,4 @@
+import { localizedData, useLocale, t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Copy, MessageCircleHeart, Plus, Send, Square } from "lucide-react";
@@ -13,14 +14,15 @@ import {
 } from "../../components/ui";
 const greeting =
   "Сәлем! Мен SafeSpace AI психологиялық көмекшісімін. Мен сізді тыңдауға, түсінуге және қолдауға дайынмын. Егер сізді бір нәрсе мазаласа, өз ойыңызбен және сезімдеріңізбен бөлісе аласыз. Қандай жағдай болды?";
-const starters = [
+const starters = localizedData([
   "Мені әлеуметтік желіде қорлап жатыр",
   "Өзімді жалғыз сезінемін",
   "Мазасыздықты қалай жеңуге болады?",
   "Кибербуллингке тап болдым",
   "Көмек сұрауға қорқамын",
-];
+]);
 export default function Assistant() {
+  useLocale();
   const config = useConfig();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -91,7 +93,7 @@ export default function Assistant() {
       setUrgent(answer.urgent_help_recommended);
     } catch (e) {
       if (id !== generation.current) return;
-      setError(e instanceof Error ? e.message : "Хабарлама жіберілмеді.");
+      setError(e instanceof Error ? e.message : t("Хабарлама жіберілмеді."));
       setFailed(pending);
     } finally {
       if (id === generation.current) setBusy(false);
@@ -100,9 +102,11 @@ export default function Assistant() {
   return (
     <>
       <PageHeading
-        eyebrow="ТЫҢДАУДАН БАСТАЛАТЫН ҚОЛДАУ"
-        title="AI психологиялық көмекші"
-        description="Ойыңызды бөлісуге болатын кеңістік. Көмекші — жасанды интеллект, кәсіби психолог немесе шұғыл қызмет емес."
+        eyebrow={t("ТЫҢДАУДАН БАСТАЛАТЫН ҚОЛДАУ")}
+        title={t("AI психологиялық көмекші")}
+        description={t(
+          "Ойыңызды бөлісуге болатын кеңістік. Көмекші — жасанды интеллект, кәсіби психолог немесе шұғыл қызмет емес.",
+        )}
       />
       {urgent && <Crisis />}
       <div className="two-column chat-layout">
@@ -111,12 +115,14 @@ export default function Assistant() {
             <Logo compact />
             <div>
               <h2>SafeSpace AI</h2>
-              <span>Эмоциялық қолдау және цифрлық қауіпсіздік</span>
+              <span>{t("Эмоциялық қолдау және цифрлық қауіпсіздік")}</span>
             </div>
             <Confirm
-              label="Жаңа әңгіме"
-              title="Жаңа әңгіме бастау керек пе?"
-              description="Осы әңгіме жойылады. Хабарламалар серверде сақталмайды."
+              label={t("Жаңа әңгіме")}
+              title={t("Жаңа әңгіме бастау керек пе?")}
+              description={t(
+                "Осы әңгіме жойылады. Хабарламалар серверде сақталмайды.",
+              )}
               onConfirm={clear}
             />
           </header>
@@ -130,40 +136,42 @@ export default function Assistant() {
                   el.scrollHeight - el.scrollTop - el.clientHeight < 100;
             }}
             role="log"
-            aria-label="Әңгіме хабарламалары"
+            aria-label={t("Әңгіме хабарламалары")}
             aria-live="polite"
           >
             <article className="message assistant">
-              <small>Алдын ала дайындалған сәлемдесу</small>
-              <p>{greeting}</p>
+              <small>{t("Алдын ала дайындалған сәлемдесу")}</small>
+              <p>{t(greeting)}</p>
             </article>
             {messages.map((m, i) => (
               <article className={"message " + m.role} key={i}>
                 <small>
                   {m.role === "user"
-                    ? "Сіз"
+                    ? t("Сіз")
                     : m.kind === "generated"
                       ? "SafeSpace AI"
-                      : "Дайын қолдау ақпараты"}
+                      : t("Дайын қолдау ақпараты")}
                 </small>
                 <p>{m.content}</p>
                 {m.role === "assistant" && (
                   <button
                     className="copy-button"
-                    aria-label="Жауапты көшіру"
+                    aria-label={t("Жауапты көшіру")}
                     onClick={async () => {
                       try {
                         await copyText(m.content);
                         setCopied(true);
                       } catch {
                         setError(
-                          "Көшіруге рұқсат берілмеді. Мәтінді қолмен таңдаңыз.",
+                          t(
+                            "Көшіруге рұқсат берілмеді. Мәтінді қолмен таңдаңыз.",
+                          ),
                         );
                       }
                     }}
                   >
                     <Copy size={15} />
-                    Көшіру
+                    {t("Көшіру")}
                   </button>
                 )}
               </article>
@@ -173,7 +181,9 @@ export default function Assistant() {
                 <span />
                 <span />
                 <span />
-                <span className="sr-only">Көмекші жауап дайындап жатыр</span>
+                <span className="sr-only">
+                  {t("Көмекші жауап дайындап жатыр")}
+                </span>
               </div>
             )}
           </div>
@@ -192,8 +202,9 @@ export default function Assistant() {
             )}
             {config.data && !config.data.ai_enabled && (
               <Notice>
-                Жасанды интеллект қызметі әзірге қосылмаған. Шұғыл қауіпсіздік
-                ақпараты мен көмек қызметтері қолжетімді.
+                {t(
+                  "Жасанды интеллект қызметі әзірге қосылмаған. Шұғыл қауіпсіздік ақпараты мен көмек қызметтері қолжетімді.",
+                )}
               </Notice>
             )}
             {error && (
@@ -201,14 +212,14 @@ export default function Assistant() {
                 {error}
                 {failed && (
                   <button className="text-link" onClick={() => send(failed)}>
-                    Қайта жіберу
+                    {t("Қайта жіберу")}
                   </button>
                 )}
               </Notice>
             )}
             {copied && (
               <p role="status" className="fine-print">
-                Жауап көшірілді.
+                {t("Жауап көшірілді.")}
               </p>
             )}
             <label className="checkbox">
@@ -218,8 +229,9 @@ export default function Assistant() {
                 onChange={(e) => setConsent(e.target.checked)}
               />
               <span>
-                Хабарламаларым мен осы әңгіме контекстін сыртқы AI қызметіне
-                жіберуге келісемін. Жеке мәлімет қоспаймын.
+                {t(
+                  "Хабарламаларым мен осы әңгіме контекстін сыртқы AI қызметіне жіберуге келісемін. Жеке мәлімет қоспаймын.",
+                )}
               </span>
             </label>
             <form
@@ -229,7 +241,7 @@ export default function Assistant() {
               }}
             >
               <label className="sr-only" htmlFor="chat-message">
-                Хабарламаңыз
+                {t("Хабарламаңыз")}
               </label>
               <textarea
                 id="chat-message"
@@ -237,7 +249,7 @@ export default function Assistant() {
                 onChange={(e) => setDraft(e.target.value)}
                 maxLength={5000}
                 rows={2}
-                placeholder="Ойыңызды осында жазыңыз…"
+                placeholder={t("Ойыңызды осында жазыңыз…")}
                 disabled={busy || !!failed}
               />
               {busy ? (
@@ -247,7 +259,7 @@ export default function Assistant() {
                   onClick={() => abort.current?.abort()}
                 >
                   <Square size={18} />
-                  Тоқтату
+                  {t("Тоқтату")}
                 </button>
               ) : (
                 <button
@@ -260,7 +272,7 @@ export default function Assistant() {
                   }
                 >
                   <Send size={18} />
-                  Жіберу
+                  {t("Жіберу")}
                 </button>
               )}
             </form>
@@ -274,15 +286,17 @@ export default function Assistant() {
                   setError("");
                 }}
               >
-                Хабарламаны өңдеу
+                {t("Хабарламаны өңдеу")}
               </button>
             )}
             <div className="chat-controls">
-              <span>Әңгіме осы бетте ғана сақталады.</span>
+              <span>{t("Әңгіме осы бетте ғана сақталады.")}</span>
               <Confirm
-                label="Әңгімені тазарту"
-                title="Әңгімені тазарту керек пе?"
-                description="Бұл әрекет осы беттегі барлық хабарламаны жояды."
+                label={t("Әңгімені тазарту")}
+                title={t("Әңгімені тазарту керек пе?")}
+                description={t(
+                  "Бұл әрекет осы беттегі барлық хабарламаны жояды.",
+                )}
                 onConfirm={clear}
               />
             </div>
@@ -291,21 +305,22 @@ export default function Assistant() {
         <aside className="context-column">
           <div className="panel guidance">
             <MessageCircleHeart />
-            <h3>Өз ырғағыңызбен</h3>
+            <h3>{t("Өз ырғағыңызбен")}</h3>
             <p>
-              Сезіміңізді мінсіз жеткізу міндетті емес. Қалағаныңызбен ғана
-              бөлісіңіз.
+              {t(
+                "Сезіміңізді мінсіз жеткізу міндетті емес. Қалағаныңызбен ғана бөлісіңіз.",
+              )}
             </p>
             <ul className="plain-list">
-              <li>Не болғанын қысқаша айтыңыз.</li>
-              <li>Оның сізге қалай әсер еткенін сипаттаңыз.</li>
-              <li>Қандай қолдау керек екенін ойластырыңыз.</li>
+              <li>{t("Не болғанын қысқаша айтыңыз.")}</li>
+              <li>{t("Оның сізге қалай әсер еткенін сипаттаңыз.")}</li>
+              <li>{t("Қандай қолдау керек екенін ойластырыңыз.")}</li>
             </ul>
           </div>
           <Crisis compact />
           <Link className="panel inline-link" to="/assessment">
             <Plus size={20} />
-            Эмоциялық жағдайға назар аудару
+            {t("Эмоциялық жағдайға назар аудару")}
           </Link>
         </aside>
       </div>

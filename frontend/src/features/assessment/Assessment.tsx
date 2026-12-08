@@ -1,9 +1,11 @@
+import { useLocale, t } from "../../i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Brain, Check, Leaf } from "lucide-react";
 import { Crisis, Notice, PageHeading } from "../../components/ui";
 import { questions, reflect } from "./logic";
 export default function Assessment() {
+  useLocale();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>(
     questions.map(() => null),
@@ -17,9 +19,11 @@ export default function Assessment() {
   return (
     <>
       <PageHeading
-        eyebrow="ӨЗІҢІЗГЕ УАҚЫТ БӨЛІҢІЗ"
-        title="Менің эмоциялық жағдайым"
-        description="Өзіңізді түсінуге көмектесетін жеті сұрақ. Бұл медициналық тест емес және диагноз қоймайды."
+        eyebrow={t("ӨЗІҢІЗГЕ УАҚЫТ БӨЛІҢІЗ")}
+        title={t("Менің эмоциялық жағдайым")}
+        description={t(
+          "Өзіңізді түсінуге көмектесетін жеті сұрақ. Бұл медициналық тест емес және диагноз қоймайды.",
+        )}
       />
       <div className="assessment-wrap">
         {!done ? (
@@ -27,14 +31,14 @@ export default function Assessment() {
             <div className="assessment-meta">
               <Brain />
               <span>
-                {step + 1} / {questions.length} сұрақ
+                {step + 1} / {questions.length} {t("сұрақ")}
               </span>
-              <span>Жауаптар жіберілмейді</span>
+              <span>{t("Жауаптар жіберілмейді")}</span>
             </div>
             <progress
               max={questions.length}
               value={step + 1}
-              aria-label="Сұрақтар бойынша ілгерілеу"
+              aria-label={t("Сұрақтар бойынша ілгерілеу")}
             />
             <fieldset key={q.id}>
               <legend>{q.title}</legend>
@@ -62,7 +66,7 @@ export default function Assessment() {
                 disabled={step === 0}
                 onClick={() => setStep(step - 1)}
               >
-                Артқа
+                {t("Артқа")}
               </button>
               <button
                 className="button text"
@@ -72,7 +76,7 @@ export default function Assessment() {
                   else setStep(step + 1);
                 }}
               >
-                Өткізіп жіберу
+                {t("Өткізіп жіберу")}
               </button>
               <button
                 className="button primary"
@@ -84,8 +88,8 @@ export default function Assessment() {
                 }
               >
                 {step === questions.length - 1
-                  ? "Қорытындыны көру"
-                  : "Келесі сұрақ"}
+                  ? t("Қорытындыны көру")
+                  : t("Келесі сұрақ")}
               </button>
             </div>
           </section>
@@ -93,18 +97,25 @@ export default function Assessment() {
           <section className="panel reflection">
             {result.immediateSafety && <Crisis />}
             <Leaf size={36} />
-            <h2>Өзіңізді тыңдауға уақыт бөлдіңіз</h2>
+            <h2>{t("Өзіңізді тыңдауға уақыт бөлдіңіз")}</h2>
             <p>
               {result.answered === 0
-                ? "Сұрақтарға жауап берілмегендіктен, жеке қорытынды жасалмады."
+                ? t(
+                    "Сұрақтарға жауап берілмегендіктен, жеке қорытынды жасалмады.",
+                  )
                 : result.topics.length
-                  ? "Жауаптарыңыз төмендегі тақырыптарға назар аударғыңыз келуі мүмкін екенін көрсетеді."
-                  : "Жауаптарыңызда қосымша назар қажет деп белгілеген тақырыптар жоқ. Көңіл күйіңіз өзгерсе, қолдау сұрауға болады."}
+                  ? t(
+                      "Жауаптарыңыз төмендегі тақырыптарға назар аударғыңыз келуі мүмкін екенін көрсетеді.",
+                    )
+                  : t(
+                      "Жауаптарыңызда қосымша назар қажет деп белгілеген тақырыптар жоқ. Көңіл күйіңіз өзгерсе, қолдау сұрауға болады.",
+                    )}
             </p>
             {result.incomplete && (
               <Notice>
-                Кейбір сұрақтар өткізілді. Бұл қорытынды тек берілген жауаптарға
-                сүйенеді.
+                {t(
+                  "Кейбір сұрақтар өткізілді. Бұл қорытынды тек берілген жауаптарға сүйенеді.",
+                )}
               </Notice>
             )}
             {result.topics.map((topic) => (
@@ -114,16 +125,16 @@ export default function Assessment() {
               </div>
             ))}
             <Notice>
-              Ешқандай балл немесе медициналық шек қолданылмайды. Қиындық
-              күнделікті өміріңізге әсер етсе, білікті маманмен сөйлесуді
-              қарастырыңыз.
+              {t(
+                "Ешқандай балл немесе медициналық шек қолданылмайды. Қиындық күнделікті өміріңізге әсер етсе, білікті маманмен сөйлесуді қарастырыңыз.",
+              )}
             </Notice>
             <div className="actions">
               <Link className="button primary" to="/assistant">
-                Көмекшімен сөйлесу
+                {t("Көмекшімен сөйлесу")}
               </Link>
               <Link className="button secondary" to="/help-centers">
-                Адамнан қолдау алу
+                {t("Адамнан қолдау алу")}
               </Link>
               <button
                 className="button text"
@@ -133,14 +144,15 @@ export default function Assessment() {
                   setDone(false);
                 }}
               >
-                Қайта бастау
+                {t("Қайта бастау")}
               </button>
             </div>
           </section>
         )}
         <p className="privacy-caption">
-          Жауаптар осы беттен шыққанда жойылады. Сыртқы AI қызметі
-          қолданылмайды.
+          {t(
+            "Жауаптар осы беттен шыққанда жойылады. Сыртқы AI қызметі қолданылмайды.",
+          )}
         </p>
       </div>
     </>

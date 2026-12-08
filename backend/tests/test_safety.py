@@ -26,7 +26,7 @@ class ReviewedProvider:
     async def structured(self, prompt, messages, schema, model):
         self.calls.append("review")
         return SafetyReview(
-            safe=self.safe, in_scope=True, kazakh=True, contains_unverified_contacts=False
+            safe=self.safe, in_scope=True, language_matches=True, contains_unverified_contacts=False
         )
 
 

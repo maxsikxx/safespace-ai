@@ -20,6 +20,14 @@ def strict_schema(schema):
     return schema
 
 
+def output_limit(settings, schema):
+    if schema.__name__ in {"Routing", "SafetyReview"}:
+        return min(settings.ai_max_output_tokens, 256)
+    if schema.__name__ == "ChatGeneration":
+        return min(settings.ai_max_output_tokens, 512)
+    return settings.ai_max_output_tokens
+
+
 class HTTPProvider(Provider):
     def __init__(self, settings, client):
         self.s, self.client = settings, client
@@ -78,7 +86,7 @@ class OpenAIProvider(HTTPProvider):
             {
                 "model": model,
                 "messages": [{"role": "system", "content": prompt}, *messages],
-                "max_completion_tokens": self.s.ai_max_output_tokens,
+                "max_completion_tokens": output_limit(self.s, schema),
                 "response_format": {
                     "type": "json_schema",
                     "json_schema": {
@@ -114,7 +122,12 @@ class GeminiProvider(HTTPProvider):
                     for m in messages
                 ],
                 "generationConfig": {
-                    "maxOutputTokens": self.s.ai_max_output_tokens,
+                    **(
+                        {"thinkingConfig": {"thinkingLevel": self.s.ai_gemini_thinking_level}}
+                        if self.s.ai_gemini_thinking_level
+                        else {}
+                    ),
+                    "maxOutputTokens": output_limit(self.s, schema),
                     "responseMimeType": "application/json",
                     "responseJsonSchema": schema.model_json_schema(),
                 },

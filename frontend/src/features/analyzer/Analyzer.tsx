@@ -1,3 +1,4 @@
+import { useLocale, t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -16,25 +17,26 @@ import {
   RiskBadge,
 } from "../../components/ui";
 export function Result({ result }: { result: Analysis }) {
+  useLocale();
   return (
-    <section className="result panel" aria-label="Талдау нәтижесі">
+    <section className="result panel" aria-label={t("Талдау нәтижесі")}>
       {result.urgent_help_recommended && <Crisis />}
       <div className="result-top">
-        <span className="eyebrow">ТАЛДАУ НӘТИЖЕСІ</span>
+        <span className="eyebrow">{t("ТАЛДАУ НӘТИЖЕСІ")}</span>
         <RiskBadge risk={result.risk_level} />
       </div>
       <h2>{categories[result.primary_category]}</h2>
       <p className="lead">{result.summary_kk}</p>
       {result.secondary_categories.length > 0 && (
         <p className="muted">
-          Қосымша белгілер:{" "}
+          {t("Қосымша белгілер:")}{" "}
           {result.secondary_categories.map((c) => categories[c]).join(", ")}
         </p>
       )}
       <p>{result.explanation_kk}</p>
       {result.flagged_segments.length > 0 && (
         <>
-          <h3>Назар аударуға болатын үзінділер</h3>
+          <h3>{t("Назар аударуға болатын үзінділер")}</h3>
           {result.flagged_segments.map((s, i) => (
             <blockquote key={i}>
               <mark>{s.text}</mark>
@@ -45,11 +47,11 @@ export function Result({ result }: { result: Analysis }) {
       )}
       {result.requires_additional_context && (
         <Notice>
-          Толық түсіну үшін қосымша контекст қажет.{" "}
+          {t("Толық түсіну үшін қосымша контекст қажет.")}{" "}
           {result.context_questions_kk.join(" ")}
         </Notice>
       )}
-      <h3>Не істеуге болады?</h3>
+      <h3>{t("Не істеуге болады?")}</h3>
       <ul className="check-list">
         {result.recommendations_kk.map((r, i) => (
           <li key={i}>
@@ -59,32 +61,36 @@ export function Result({ result }: { result: Analysis }) {
         ))}
       </ul>
       <p className="fine-print">
-        Бұл — ықтимал қарым-қатынас қаупін бағалайтын AI кеңесі. Кәсіби диагноз
-        немесе құқықтық дәлел емес.
+        {t(
+          "Бұл — ықтимал қарым-қатынас қаупін бағалайтын AI кеңесі. Кәсіби диагноз немесе құқықтық дәлел емес.",
+        )}
       </p>
       <div className="actions">
         <Link className="button secondary" to="/assistant">
-          Қолдау алу
+          {t("Қолдау алу")}
         </Link>
         <Link className="text-link" to="/help-centers">
-          Көмек қызметтері
+          {t("Көмек қызметтері")}
         </Link>
       </div>
     </section>
   );
 }
 export default function Analyzer() {
+  useLocale();
   const config = useConfig();
   const max = config.data?.max_input_chars ?? 5000;
   const schema = z.object({
     text: z
       .string()
       .trim()
-      .min(1, "Мәтінді енгізіңіз.")
-      .max(max, `Ең көбі ${max} таңба.`),
-    context: z.string().max(1000, "Ең көбі 1000 таңба."),
+      .min(1, t("Мәтінді енгізіңіз."))
+      .max(max, `${t("Ең көбі")} ${max} ${t("таңба.")}`),
+    context: z.string().max(1000, t("Ең көбі 1000 таңба.")),
     repetition: z.enum(["unknown", "once", "repeated"]),
-    consent: z.boolean().refine(Boolean, "Ақпаратты жіберуге келісім қажет."),
+    consent: z
+      .boolean()
+      .refine(Boolean, t("Ақпаратты жіберуге келісім қажет.")),
   });
   type Fields = z.infer<typeof schema>;
   const form = useForm<Fields>({
@@ -119,7 +125,7 @@ export default function Analyzer() {
         resultSchema.parse(await api("/analysis", data, abort.current.signal)),
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Талдау орындалмады.");
+      setError(e instanceof Error ? e.message : t("Талдау орындалмады."));
     } finally {
       setBusy(false);
     }
@@ -144,7 +150,9 @@ export default function Analyzer() {
       setSaved(true);
     } catch {
       setError(
-        "Браузерге сақтау мүмкін болмады. Құрылғы жадын және рұқсаттарды тексеріңіз.",
+        t(
+          "Браузерге сақтау мүмкін болмады. Құрылғы жадын және рұқсаттарды тексеріңіз.",
+        ),
       );
     } finally {
       setSaving(false);
@@ -153,9 +161,11 @@ export default function Analyzer() {
   return (
     <>
       <PageHeading
-        eyebrow="МӘТІННІҢ АСТАРЫН ТҮСІНУ"
-        title="Мәтінді талдау"
-        description="Мазалаған хабарламаны тексеріп, ықтимал қауіп белгілері мен әрекет ету жолдарын біліңіз."
+        eyebrow={t("МӘТІННІҢ АСТАРЫН ТҮСІНУ")}
+        title={t("Мәтінді талдау")}
+        description={t(
+          "Мазалаған хабарламаны тексеріп, ықтимал қауіп белгілері мен әрекет ету жолдарын біліңіз.",
+        )}
       />
       <div className="two-column">
         <div>
@@ -166,20 +176,20 @@ export default function Analyzer() {
           >
             <div className="panel-title">
               <ScanText />
-              <h2>Хабарламаны тексеру</h2>
+              <h2>{t("Хабарламаны тексеру")}</h2>
             </div>
-            <label htmlFor="analysis-text">Мәтінді енгізіңіз</label>
+            <label htmlFor="analysis-text">{t("Мәтінді енгізіңіз")}</label>
             <textarea
               id="analysis-text"
               rows={8}
               maxLength={max}
-              placeholder="Тексергіңіз келетін хабарламаны осында жазыңыз…"
+              placeholder={t("Тексергіңіз келетін хабарламаны осында жазыңыз…")}
               {...form.register("text")}
               aria-invalid={!!form.formState.errors.text}
               aria-describedby="text-hint"
             />
             <div id="text-hint" className="field-meta">
-              <span>Қазақша, орысша, ағылшынша немесе аралас мәтін</span>
+              <span>{t("Қазақша, орысша, ағылшынша немесе аралас мәтін")}</span>
               <span>
                 {form.watch("text").length} / {max}
               </span>
@@ -190,29 +200,30 @@ export default function Analyzer() {
               </p>
             )}
             <label htmlFor="context">
-              Қосымша жағдай <span className="muted">(міндетті емес)</span>
+              {t("Қосымша жағдай")}
+              <span className="muted">{t("(міндетті емес)")}</span>
             </label>
             <textarea
               id="context"
               rows={2}
               maxLength={1000}
-              placeholder="Жеке мәліметсіз қысқаша түсіндіріңіз"
+              placeholder={t("Жеке мәліметсіз қысқаша түсіндіріңіз")}
               {...form.register("context")}
             />
             <label htmlFor="repetition">
-              Мұндай хабарлама қаншалықты жиі келеді?
+              {t("Мұндай хабарлама қаншалықты жиі келеді?")}
             </label>
             <select id="repetition" {...form.register("repetition")}>
-              <option value="unknown">Белгісіз / айтқым келмейді</option>
-              <option value="once">Бір рет болды</option>
-              <option value="repeated">Қайталанып жүр</option>
+              <option value="unknown">{t("Белгісіз / айтқым келмейді")}</option>
+              <option value="once">{t("Бір рет болды")}</option>
+              <option value="repeated">{t("Қайталанып жүр")}</option>
             </select>
             <label className="checkbox">
               <input type="checkbox" {...form.register("consent")} />
               <span>
-                Мәтінді талдау үшін енгізілген ақпарат сыртқы жасанды интеллект
-                қызметіне жіберіледі. Жеке және құпия мәліметтерді
-                енгізбеуіңізді ұсынамыз. Жіберуге келісемін.
+                {t(
+                  "Мәтінді талдау үшін енгізілген ақпарат сыртқы жасанды интеллект қызметіне жіберіледі. Жеке және құпия мәліметтерді енгізбеуіңізді ұсынамыз. Жіберуге келісемін.",
+                )}
               </span>
             </label>
             {form.formState.errors.consent && (
@@ -230,12 +241,14 @@ export default function Analyzer() {
                   className="text-link"
                   onClick={() => config.refetch()}
                 >
-                  Қайта тексеру
+                  {t("Қайта тексеру")}
                 </button>
               </Notice>
             ) : (
               !config.data.ai_enabled && (
-                <Notice>Жасанды интеллект қызметі әзірге қосылмаған.</Notice>
+                <Notice>
+                  {t("Жасанды интеллект қызметі әзірге қосылмаған.")}
+                </Notice>
               )
             )}
             {error && <Notice tone="error">{error}</Notice>}
@@ -243,14 +256,14 @@ export default function Analyzer() {
               {busy ? (
                 <>
                   <div className="scanning" role="status">
-                    Мәтін талданып жатыр…
+                    {t("Мәтін талданып жатыр…")}
                   </div>
                   <button
                     type="button"
                     className="button secondary"
                     onClick={() => abort.current?.abort()}
                   >
-                    Тоқтату
+                    {t("Тоқтату")}
                   </button>
                 </>
               ) : (
@@ -259,7 +272,7 @@ export default function Analyzer() {
                   disabled={!config.data?.ai_enabled}
                 >
                   <ScanText size={18} />
-                  Талдау
+                  {t("Талдау")}
                 </button>
               )}
               <button
@@ -272,7 +285,7 @@ export default function Analyzer() {
                   setError("");
                 }}
               >
-                Тазарту
+                {t("Тазарту")}
               </button>
             </div>
           </form>
@@ -280,15 +293,15 @@ export default function Analyzer() {
             <>
               <Result result={result} />
               <section className="panel save-panel">
-                <h3>Нәтижені өз браузеріңізде сақтау</h3>
+                <h3>{t("Нәтижені өз браузеріңізде сақтау")}</h3>
                 <p>
-                  Сақталмаған нәтижелер тұрақты статистикаға кірмейді. Сақталған
-                  қорытындыда сезімтал мәлімет болуы мүмкін. Ортақ құрылғыда
-                  басқа адам оны көре алады.
+                  {t(
+                    "Сақталмаған нәтижелер тұрақты статистикаға кірмейді. Сақталған қорытындыда сезімтал мәлімет болуы мүмкін. Ортақ құрылғыда басқа адам оны көре алады.",
+                  )}
                 </p>
                 <label htmlFor="excerpt">
-                  Сақтауға рұқсат еткен үзінді{" "}
-                  <span className="muted">(міндетті емес)</span>
+                  {t("Сақтауға рұқсат еткен үзінді")}{" "}
+                  <span className="muted">{t("(міндетті емес)")}</span>
                 </label>
                 <textarea
                   id="excerpt"
@@ -296,7 +309,7 @@ export default function Analyzer() {
                   rows={2}
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
-                  placeholder="Бастапқы мәтін әдепкіде сақталмайды"
+                  placeholder={t("Бастапқы мәтін әдепкіде сақталмайды")}
                 />
                 <label className="checkbox">
                   <input
@@ -304,7 +317,7 @@ export default function Analyzer() {
                     checked={saveConsent}
                     onChange={(e) => setSaveConsent(e.target.checked)}
                   />
-                  Талдау қорытындысын осы құрылғыда сақтауға келісемін.
+                  {t("Талдау қорытындысын осы құрылғыда сақтауға келісемін.")}
                 </label>
                 <div className="actions">
                   <button
@@ -313,10 +326,10 @@ export default function Analyzer() {
                     onClick={save}
                   >
                     {saved
-                      ? "Сақталды"
+                      ? t("Сақталды")
                       : saving
-                        ? "Сақталуда…"
-                        : "Тарихқа сақтау"}
+                        ? t("Сақталуда…")
+                        : t("Тарихқа сақтау")}
                   </button>
                   <button
                     className="button secondary"
@@ -327,9 +340,9 @@ export default function Analyzer() {
                       window.scrollTo({ top: 0 });
                     }}
                   >
-                    Жаңа талдау
+                    {t("Жаңа талдау")}
                   </button>
-                  {saved && <Link to="/history">Тарихты ашу</Link>}
+                  {saved && <Link to="/history">{t("Тарихты ашу")}</Link>}
                 </div>
               </section>
             </>
@@ -338,20 +351,22 @@ export default function Analyzer() {
         <aside className="context-column">
           <div className="panel guidance">
             <LockKeyhole />
-            <h3>Алдымен құпиялылық</h3>
+            <h3>{t("Алдымен құпиялылық")}</h3>
             <p>
-              Аты-жөнді, телефон нөмірін, мекенжайды және құпиясөздерді алып
-              тастаңыз.
+              {t(
+                "Аты-жөнді, телефон нөмірін, мекенжайды және құпиясөздерді алып тастаңыз.",
+              )}
             </p>
-            <Link to="/privacy">Деректер қалай өңделеді?</Link>
+            <Link to="/privacy">{t("Деректер қалай өңделеді?")}</Link>
           </div>
           <div className="panel">
-            <h3>Контекст маңызды</h3>
+            <h3>{t("Контекст маңызды")}</h3>
             <p>
-              Бір реттік ауыр сөз бен қайталанатын кибербуллинг бірдей емес. AI
-              қателесуі мүмкін; нәтижені жағдаймен бірге қарастырыңыз.
+              {t(
+                "Бір реттік ауыр сөз бен қайталанатын кибербуллинг бірдей емес. AI қателесуі мүмкін; нәтижені жағдаймен бірге қарастырыңыз.",
+              )}
             </p>
-            <Link to="/resources">Цифрлық қауіпсіздік туралы оқу</Link>
+            <Link to="/resources">{t("Цифрлық қауіпсіздік туралы оқу")}</Link>
           </div>
           <Crisis compact />
         </aside>

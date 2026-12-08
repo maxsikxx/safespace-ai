@@ -1,8 +1,12 @@
 # SafeSpace AI
 
-Kazakh-language digital safety and non-clinical emotional support application. React client, FastAPI API, real server-side AI adapters, optional assistance delivery, local browser history, and Docker packaging. The default installation works **without AI credentials or a receiving organization**. It does not fabricate AI answers or delivery confirmations.
+Kazakh/Russian digital safety and non-clinical emotional support application. React client, FastAPI API, real server-side AI adapters, optional assistance delivery, local browser history, and Docker packaging. The default installation works **without AI credentials or a receiving organization**. It does not fabricate AI answers or delivery confirmations.
 
 **Инструкция на русском: [START_HERE.md](START_HERE.md)** — куда вставить API-ключ, как выбрать провайдера, запустить проект и изменить своё содержимое.
+
+## Railway
+
+Use the root Dockerfile for the combined web/API service and private Redis. Exact settings and key locations: [docs/RAILWAY.md](docs/RAILWAY.md). Chat waits at most 4.9 seconds in the active browser, then shows a retryable timeout if the provider is slow.
 
 ## Start locally with Docker
 
@@ -33,7 +37,7 @@ Do not add `-v` to shutdown unless you intentionally want to destroy the databas
 * `/history`, `/statistics`: explicitly saved IndexedDB records, search/filter/sort/delete, real local counts and charts.
 * `/privacy`, `/about`, localized 404: data controls and limitations.
 
-All public interface text is Kazakh, `lang=kk`, locale `kk-KZ`, dates in `Asia/Qyzylorda`. Noto Sans Cyrillic and Cyrillic Extended fonts are served locally. Original shield/conversation SVG assets are included. Keyboard controls, Radix dialogs, reduced motion, text risk labels and chart summaries are implemented; these are not a claim of accessibility certification.
+Public interface supports Kazakh and Russian, with a persistent language switch and locale-aware AI replies. Dates use `Asia/Qyzylorda`. Noto Sans Cyrillic and Cyrillic Extended fonts are served locally. Original shield/conversation SVG assets are included. Keyboard controls, Radix dialogs, reduced motion, text risk labels and chart summaries are implemented; these are not a claim of accessibility certification.
 
 ## Repository
 
