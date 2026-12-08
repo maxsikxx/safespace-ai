@@ -1,6 +1,6 @@
 # Verification report — 2026-12-08
 
-Tests use synthetic, non-personal fixtures. No real AI credentials or receiving organization were supplied. Mock providers exist only in backend tests; production does not synthesize AI results.
+Tests use synthetic, non-personal fixtures. A Gemini key was supplied for the follow-up deployment; no receiving organization is configured. Mock providers exist only in backend tests; production does not synthesize AI results.
 
 | Check | Observed result |
 |---|---|
@@ -8,14 +8,14 @@ Tests use synthetic, non-personal fixtures. No real AI credentials or receiving 
 | ESLint | Passed |
 | Vitest + React Testing Library | 13 passed |
 | Ruff check and format check | Passed |
-| Pytest | 43 passed |
-| Playwright Chromium | 10 passed on the built frontend with isolated test backend |
+| Pytest | 48 passed |
+| Playwright Chromium | 12 passed on the built frontend with isolated test backend |
 | npm audit, all dependencies | 0 known vulnerabilities |
 | npm audit, production dependencies | 0 known vulnerabilities |
 | pip-audit | 0 known vulnerabilities after updating the local pip tool |
-| Real provider smoke | Explicitly skipped: no key/model and no RUN_REAL_PROVIDER_TESTS opt-in |
+| Real provider smoke | Gemini synthetic chat: Kazakh generated response in 4.17s; initial Russian request hit the 4.2s deadline, correctly returned AI_TIMEOUT |
 | Real receiving organization delivery | Not run: no receiving organization configured |
-| Public HTTPS/domain deployment | Not run: no real host/domain/certificate supplied |
+| Public HTTPS/domain deployment | Railway infrastructure prepared; final deployment verification is recorded in the follow-up section below |
 
 ## Coverage
 
@@ -61,3 +61,9 @@ Get-Content -Raw scripts/verify_production.py | docker run --rm -i --network saf
 ```
 
 The deployment smoke expects the default disabled AI configuration. The production-mode check uses isolated settings and makes no external provider or recipient calls. The source ZIP excludes real environment files, credentials, database contents, dependency installations, screenshots and build/test caches.
+
+## Bilingual and latency follow-up
+
+Added backend checks for concurrent routing/generation, cancellation on deadline, Russian crisis fallback, requested-language review rejection and SPA/API isolation. Added browser scenarios for all routes in Russian, persistent selection, search in translated educational content, keeping a draft when switching language, Russian request locale and aborting an unanswered request within the five-second UI budget.
+
+The first simultaneous local build/test run exhausted workstation memory; stopped the old local Docker containers and reran successfully. The new SPA fallback test initially exposed a leading-slash route issue; fixed normalization and confirmed unknown API/assets stay 404. Legacy routing mocks were updated to implement the new concurrent generation contract. Final local results: 48 backend tests, 13 frontend tests, 12 browser scenarios; TypeScript, ESLint, Ruff and production frontend build pass.

@@ -5,7 +5,7 @@ The exact user-specified assistant and analyzer prompts are stored in `backend/a
 ```mermaid
 flowchart TD
   M[Message and conversation limits] --> C[Local high-recall crisis screen]
-  C -->|Signal| E[Static Kazakh safety guidance]
+  C -->|Signal| E[Static guidance in selected language]
   C -->|No clear signal| A{AI configured?}
   A -->|No| D[Honest unavailable error + visible help links]
   A -->|Yes| R[Contextual structured classifier]
@@ -14,7 +14,7 @@ flowchart TD
   R -->|Unrelated| F[Static scope refusal]
   R -->|Supported| G[Buffered conversational generation]
   G --> V[Schema, basic text checks, independent safety review]
-  V -->|Pass| K[Kazakh response]
+  V -->|Pass| K[Response in selected language]
   V -->|Fail| X[Localized safe error]
 ```
 
@@ -28,4 +28,6 @@ Seven question-specific option arrays live in `frontend/src/features/assessment/
 
 ## Required launch review
 
-Evaluate crisis responses with qualified reviewers; include indirect distress, negation, third-person reports, abuse by caregivers, multilingual slang, unsafe advice, prompt extraction and emotional dependence. Check Kazakh naturalness with a native specialist, adolescent suitability, and privacy disclosures. Test supported models with synthetic data before any real vulnerable-user rollout. Establish a named operator, escalation procedures and incident handling.
+Evaluate crisis responses with qualified reviewers; include indirect distress, negation, third-person reports, abuse by caregivers, multilingual slang, unsafe advice, prompt extraction and emotional dependence. Check Kazakh and Russian naturalness with a native specialist, adolescent suitability, and privacy disclosures. Test supported models with synthetic data before any real vulnerable-user rollout. Establish a named operator, escalation procedures and incident handling.
+
+Latency update: generation may start concurrently with contextual routing, but stays buffered. A crisis, uncertain or out-of-scope route cancels and discards the candidate. An in-scope candidate must still pass independent safety and requested-language review. Timeouts never release an unreviewed candidate.

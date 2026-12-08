@@ -1,6 +1,6 @@
 # API and recipient contract
 
-All public endpoints are prefixed `/api/v1`. Success: `{success:true,data:...,request_id:"uuid"}`. Failure: `{success:false,error:{code:"...",message_kk:"..."},request_id:"uuid"}`. Matching X-Request-ID and Cache-Control: no-store are returned. POST requires JSON; exact Origin matching when an Origin is present. No cookie-authenticated state is used; therefore no ambient-cookie CSRF token is needed. This does not replace abuse controls.
+All public endpoints are prefixed `/api/v1`. Success: `{success:true,data:...,request_id:"uuid"}`. Failure: `{success:false,error:{code:"...",message_kk:"...",message:"localized..."},request_id:"uuid"}`. Matching X-Request-ID and Cache-Control: no-store are returned. POST requires JSON; exact Origin matching when an Origin is present. No cookie-authenticated state is used; therefore no ambient-cookie CSRF token is needed. This does not replace abuse controls.
 
 | Method / route | Behavior |
 |---|---|
@@ -8,9 +8,9 @@ All public endpoints are prefixed `/api/v1`. Success: `{success:true,data:...,re
 | GET /health/ready | Redis and enabled assistance database/migration readiness; AI is optional |
 | GET /config/public | AI enabled/provider name, input limits, assistance availability, locale; no secrets |
 | GET /ai/status | Configuration present; does not claim provider reachability |
-| POST /analysis | `{text,context?:"",repetition?:"unknown"\|"once"\|"repeated",consent:true}` |
-| POST /chat | `{messages:[{role:"user"\|"assistant",content:"..."}],consent:true}` |
-| GET /resources | Nine Kazakh educational articles |
+| POST /analysis | `{text,context?:"",repetition?:"unknown"\|"once"\|"repeated",locale?:"kk"\|"ru",consent:true}` |
+| POST /chat | `{messages:[{role:"user"\|"assistant",content:"..."}],locale?:"kk"\|"ru",consent:true}` |
+| GET /resources | Nine educational articles; Russian presentation catalog is bundled with the client |
 | GET /help-centers | Verified resource registry |
 | GET /assistance/status | Enabled state, recipient and privacy URL if live |
 | POST /assistance/requests | Consented request, or 503 ASSISTANCE_DISABLED |
@@ -52,3 +52,7 @@ flowchart TD
 ```
 
 Metadata expires after ASSISTANCE_RETENTION_DAYS (default 30), excluded from status reads after expiry and purged hourly. Backups and recipient data have separate retention. Secret rotation invalidates token/idempotency derivation; plan migration/expiry and coordinate webhook key changes with the recipient. This platform does not contact emergency services.
+
+## Locale and chat latency
+
+Send `Accept-Language: ru` for Russian errors (`error.message`); `message_kk` is retained for existing clients. Chat and analysis accept `locale: "kk" | "ru"`; generated string values follow this locale even though legacy keys still end in `_kk`. Chat and analysis results include locale. Existing saved results are not machine-translated on a language switch. Chat has a 4.5-second server deadline and returns `504 AI_TIMEOUT` on expiration; the active browser stops waiting at 4.9 seconds.

@@ -155,7 +155,7 @@ Public launch requires native Kazakh content review, specialist crisis-response 
 ## Troubleshooting
 
 * AI disabled: check provider, key and model on the backend, then recreate it. Do not put secrets in `VITE_*` variables.
-* AI error: invalid credentials/model/schema support, rate limit, timeout or provider outage produce Kazakh errors; no mock replacement is used.
+* AI error: invalid credentials/model/schema support, rate limit, timeout or provider outage produce localized errors; no mock replacement is used.
 * `503` readiness: check Redis and, only in live assistance mode, the migrated database. AI availability does not control readiness.
 * `403` POST: exact origin mismatch; update `ALLOWED_ORIGINS`. Do not use wildcard origins.
 * History missing: storage belongs to the current browser/origin; private browsing or deleting site data removes it.

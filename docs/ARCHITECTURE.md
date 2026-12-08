@@ -26,7 +26,7 @@ flowchart TD
   S --> E[Remove non-substring evidence]
   E --> C[Conservative repetition normalization]
   C --> L[Language and independent safety review]
-  L --> View[Kazakh result]
+  L --> View[Localized result]
   View --> Save{Explicit local consent?}
   Save -->|Yes| DB[IndexedDB v1]
   Save -->|No| Memory[Page memory only]
@@ -54,3 +54,7 @@ flowchart LR
 Only frontend port 8080 is published, loopback by default. Internal subnet is 172.30.0.0/24; Nginx is .10, backend .20. Backend accepts X-Real-IP only from .10 and Uvicorn does not trust forwarding headers. An additional host proxy can collapse IP identities; configure a narrowly trusted real-IP chain before multi-user deployment. Never trust arbitrary client-provided headers. Redis stores HMAC minute identifiers for 120 seconds, callback nonces for 600 seconds, and global AI leases for at most 540 seconds.
 
 No message queue is required: assistance is synchronously sent once with recipient idempotency. Metadata is committed before delivery. Process failure leaves pending status, which requires signed recipient reconciliation; no fabricated delivery/acceptance. Hourly retention removes expired metadata, with deletion also occurring during new submissions.
+
+## Railway topology
+
+The root Dockerfile combines the compiled SPA and FastAPI into one non-root web service. Railway terminates HTTPS and supplies the public origin; Redis is a separate private service. The app serves SPA deep links, refuses unknown API routes, and adds CSP/security headers. This avoids cross-origin frontend/API configuration. See RAILWAY.md for deployment settings.
