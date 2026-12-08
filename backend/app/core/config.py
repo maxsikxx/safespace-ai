@@ -1,3 +1,4 @@
+import json
 from functools import lru_cache
 from urllib.parse import urlsplit
 
@@ -23,6 +24,9 @@ class Settings(BaseSettings):
     ai_concurrency: int = 8
     ai_chat_deadline_seconds: float = 4.5
     ai_gemini_thinking_level: str = ""
+    ai_fallback_models: str = ""
+    ai_fallback_providers: SecretStr = SecretStr("[]")
+    ai_failover_attempt_seconds: float = 1.5
     static_dir: str = ""
     trust_railway_proxy: bool = False
     rate_ai_per_minute: int = 12
@@ -73,6 +77,9 @@ class Settings(BaseSettings):
             raise ValueError("Chat deadline must be between 0.1 and 4.5 seconds")
         if self.ai_gemini_thinking_level not in {"", "minimal", "low", "medium", "high"}:
             raise ValueError("Unsupported Gemini thinking level")
+        if not 0.1 <= self.ai_failover_attempt_seconds <= 2:
+            raise ValueError("Invalid failover attempt deadline")
+        self.fallback_configs()  # Validate secrets without including their values in errors.
         if min(self.rate_ai_per_minute, self.rate_general_per_minute) < 1:
             raise ValueError("Rate limits must be positive")
         if self.assistance_mode not in {"disabled", "live"}:
@@ -124,6 +131,46 @@ class Settings(BaseSettings):
                         "Production assistance requires PostgreSQL with strong credentials"
                     )
         return self
+
+    def fallback_configs(self):
+        try:
+            entries = json.loads(self.ai_fallback_providers.get_secret_value())
+            if not isinstance(entries, list) or len(entries) > 3:
+                raise ValueError
+            for entry in entries:
+                if not isinstance(entry, dict) or set(entry) - {
+                    "provider",
+                    "api_key",
+                    "model",
+                    "base_url",
+                    "thinking_level",
+                }:
+                    raise ValueError
+                if entry.get("provider") not in {"openai", "gemini", "compatible"}:
+                    raise ValueError
+                if not all(
+                    isinstance(entry.get(k), str) and entry[k].strip() for k in ("api_key", "model")
+                ):
+                    raise ValueError
+                base = entry.get("base_url", "")
+                if not isinstance(base, str) or (entry["provider"] == "compatible" and not base):
+                    raise ValueError
+                if base:
+                    url = urlsplit(base)
+                    if (
+                        url.scheme != "https"
+                        or not url.hostname
+                        or url.username
+                        or url.password
+                        or url.query
+                        or url.fragment
+                    ):
+                        raise ValueError
+                if entry.get("thinking_level", "") not in {"", "minimal", "low", "medium", "high"}:
+                    raise ValueError
+            return entries
+        except (ValueError, TypeError):
+            raise ValueError("Invalid AI_FALLBACK_PROVIDERS configuration") from None
 
 
 @lru_cache

@@ -1,5 +1,22 @@
+import json
 import re
 import unicodedata
+from pathlib import Path
+
+FALLBACK_TEXT = json.loads(
+    (Path(__file__).parents[1] / "resources" / "chat_fallback.json").read_text(encoding="utf-8")
+)
+
+
+def support_fallback(locale, text):
+    urgent = crisis_signal(text)
+    return {
+        "reply_kk": FALLBACK_TEXT[locale]["crisis" if urgent else "support"],
+        "locale": locale,
+        "kind": "static_crisis" if urgent else "static_fallback",
+        "urgent_help_recommended": urgent,
+    }
+
 
 CRISIS = "Сізге қазір ауыр болуы мүмкін. Қазір қауіпсіз жердесіз бе? Тікелей қауіп болса, Қазақстанда 112 немесе 103 нөміріне хабарласыңыз. Мүмкін болса, қауіпсіз жерге барып, сенетін адамыңыздан жаныңызда болуын сұраңыз. Егер ересек адамнан қауіп төнсе, басқа сенімді ересекке жүгініңіз. Бұл — алдын ала дайындалған қауіпсіздік ақпараты. Біз ешбір қызметке автоматты түрде хабарласпаймыз."
 REFUSAL = "Мен SafeSpace AI платформасының эмоциялық қолдау және цифрлық қауіпсіздік бойынша көмекшісімін. Бұл сұрақ менің қызмет аямнан тыс. Егер сізді кибербуллинг, психологиялық қысым немесе эмоциялық жағдайыңыз мазаласа, көмектесуге дайынмын."

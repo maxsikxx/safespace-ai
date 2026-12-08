@@ -1,8 +1,9 @@
-import { localizedData, useLocale, t } from "../../i18n";
+import { localizedData, useLocale, t, getLocale } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Copy, MessageCircleHeart, Plus, Send, Square } from "lucide-react";
-import { api, useConfig } from "../../services/api";
+import { api, ApiError, useConfig } from "../../services/api";
+import { localSupport } from "./fallback";
 import type { ChatMessage } from "../../types";
 import {
   Confirm,
@@ -66,6 +67,7 @@ export default function Assistant() {
     ];
     if (!pending.at(-1)?.content) return;
     const id = ++generation.current;
+    const requestLocale = getLocale();
     setMessages(pending);
     setDraft("");
     setFailed(null);
@@ -93,6 +95,24 @@ export default function Assistant() {
       setUrgent(answer.urgent_help_recommended);
     } catch (e) {
       if (id !== generation.current) return;
+      if (
+        !abort.current?.signal.aborted &&
+        e instanceof ApiError &&
+        (e.code.startsWith("AI_") ||
+          e.code.startsWith("NETWORK_") ||
+          e.status >= 500)
+      ) {
+        const answer = localSupport(
+          requestLocale,
+          pending.at(-1)?.content ?? "",
+        );
+        setMessages([
+          ...pending,
+          { role: "assistant", content: answer.reply_kk, kind: answer.kind },
+        ]);
+        setUrgent(answer.urgent_help_recommended);
+        return;
+      }
       setError(e instanceof Error ? e.message : t("Хабарлама жіберілмеді."));
       setFailed(pending);
     } finally {
@@ -150,7 +170,9 @@ export default function Assistant() {
                     ? t("Сіз")
                     : m.kind === "generated"
                       ? "SafeSpace AI"
-                      : t("Дайын қолдау ақпараты")}
+                      : m.kind === "static_fallback"
+                        ? t("Дайын қолдау • AI жауабы емес")
+                        : t("Дайын қолдау ақпараты")}
                 </small>
                 <p>{m.content}</p>
                 {m.role === "assistant" && (

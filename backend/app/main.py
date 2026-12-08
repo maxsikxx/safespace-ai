@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 
+from app.ai.guardrails import support_fallback
 from app.ai.providers.http import make_provider
 from app.ai.schemas import AnalysisInput, ChatInput
 from app.ai.service import AIService
@@ -48,7 +49,7 @@ def create_app(settings=None, provider_override=None):
         )
         async with httpx.AsyncClient(follow_redirects=False, trust_env=False) as client:
             app.state.ai = AIService(
-                s, provider_override or make_provider(s, client), app.state.redis
+                s, provider_override or make_provider(s, client, app.state.redis), app.state.redis
             )
             app.state.assistance = AssistanceService(s, app.state.engine, client, app.state.redis)
 
@@ -168,6 +169,8 @@ def create_app(settings=None, provider_override=None):
                 "max_chat_messages": s.ai_max_chat_messages,
                 "assistance_enabled": s.assistance_enabled,
                 "locale": "kk-KZ",
+                "supported_locales": ["kk", "ru"],
+                "chat_fallback_enabled": True,
             },
         )
 
@@ -182,8 +185,16 @@ def create_app(settings=None, provider_override=None):
 
     @app.post("/api/v1/chat")
     async def chat(request: Request, body: ChatInput):
-        async with asyncio.timeout(s.ai_chat_deadline_seconds):
-            return ok(request, await app.state.ai.chat(body))
+        try:
+            # Reserve network time inside the five-second browser budget.
+            async with asyncio.timeout(min(s.ai_chat_deadline_seconds, 3.8)):
+                return ok(request, await app.state.ai.chat(body))
+        except TimeoutError:
+            return ok(request, support_fallback(body.locale, body.messages[-1].content))
+        except ServiceError as exc:
+            if not exc.code.startswith("AI_"):
+                raise
+            return ok(request, support_fallback(body.locale, body.messages[-1].content))
 
     @app.get("/api/v1/resources")
     async def resources(request: Request):

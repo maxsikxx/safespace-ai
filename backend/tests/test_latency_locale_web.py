@@ -67,17 +67,18 @@ def test_chat_deadline_cancels_generation(settings):
         start = time.monotonic()
         response = client.post("/api/v1/chat", json=payload(), headers={"Accept-Language": "ru"})
         elapsed = time.monotonic() - start
-    assert response.status_code == 504
+    assert response.status_code == 200
     assert elapsed < 1
-    assert response.json()["error"]["code"] == "AI_TIMEOUT"
-    assert "5 секунд" in response.json()["error"]["message"]
+    assert response.json()["data"]["kind"] == "static_fallback"
+    assert "подготовленная" in response.json()["data"]["reply_kk"]
     assert provider.cancelled
 
 
 def test_wrong_output_language_not_released(settings):
     with TestClient(create_app(settings, ParallelProvider(language_matches=False))) as client:
         response = client.post("/api/v1/chat", json=payload())
-    assert response.status_code == 502
+    assert response.status_code == 200
+    assert response.json()["data"]["kind"] == "static_fallback"
     assert "Я готов" not in response.text
 
 

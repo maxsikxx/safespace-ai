@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from app.ai.guardrails import bounded_output, crisis_signal, kazakh_output, static_reply
+from app.ai.providers.resilient import analysis_request
 from app.ai.schemas import AnalysisResult, ChatGeneration, Routing, SafetyReview
 from app.core.errors import UNAVAILABLE, ServiceError
 from app.core.i18n import prompt_language
@@ -45,6 +46,13 @@ class AIService:
                 await self.redis.zrem("ai:slots", token)
 
     async def analyze(self, request):
+        token = analysis_request.set(True)
+        try:
+            return await self._analyze(request)
+        finally:
+            analysis_request.reset(token)
+
+    async def _analyze(self, request):
         if len(request.text) > self.s.ai_max_input_chars:
             raise ServiceError("INPUT_TOO_LONG", "Мәтін ұзындығы рұқсат етілген шектен асты.", 422)
         async with self.slot():

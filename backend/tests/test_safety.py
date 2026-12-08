@@ -49,7 +49,10 @@ def test_chat_output_buffered_and_checked(settings, safe, reply, expected):
                 "consent": True,
             },
         )
-        assert response.status_code == expected
+        assert response.status_code == 200
+        assert response.json()["data"]["kind"] == (
+            "generated" if expected == 200 else "static_fallback"
+        )
         if expected != 200:
             assert reply not in response.text
         assert provider.calls[:2] == ["classify", "converse"]

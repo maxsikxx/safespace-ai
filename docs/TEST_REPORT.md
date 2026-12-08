@@ -8,8 +8,8 @@ Tests use synthetic, non-personal fixtures. A Gemini key was supplied for the fo
 | ESLint | Passed |
 | Vitest + React Testing Library | 13 passed |
 | Ruff check and format check | Passed |
-| Pytest | 48 passed |
-| Playwright Chromium | 12 passed on the built frontend with isolated test backend |
+| Pytest | 61 passed |
+| Playwright Chromium | 15 passed on the built frontend with isolated test backend |
 | npm audit, all dependencies | 0 known vulnerabilities |
 | npm audit, production dependencies | 0 known vulnerabilities |
 | pip-audit | 0 known vulnerabilities after updating the local pip tool |
@@ -75,3 +75,9 @@ URL: https://safespace-web-production-3c3327fc.up.railway.app
 Railway built the root Dockerfile and reported SUCCESS. Public `/api/v1/health/ready` returns ready with AI configured. Chromium visited all 12 routes in Russian at 390px and 1440px: no horizontal overflow, untranslated Kazakh text in main content or page errors. Desktop/mobile screenshots were inspected. `/api/docs`, unknown API routes and missing assets return 404. Redis is healthy and private. GitHub Actions passed for the initial feature commit.
 
 Live AI smoke did not establish successful hosted generation: the first request hit the server deadline, then the provider rejected requests. A direct, secret-redacted diagnostic confirmed Gemini HTTP 429 RESOURCE_EXHAUSTED: 20 free-tier requests per day for the provider-routed model. Added distinct AI_QUOTA handling and reran all 10 provider tests successfully. Local Gemini generated one Kazakh reply in 4.17s earlier, but this is not a claim that every hosted request succeeds within five seconds. Browser waiting is bounded independently at 4.9s; external network timing and provider availability vary. An alternative Flash Lite model did not meet the deadline and was not enabled in production.
+
+## Automatic failover follow-up
+
+The newer implementation adds bounded backup attempts, temporary per-endpoint cooldown in memory and Redis, separate credentials for alternate providers, and clearly labeled prepared chat support when no reviewed generated reply is available. Gemini Flash Lite is now a bounded backup; successful live backup generation is not established. Cross-provider credentials are configurable but no second provider key has been supplied.
+
+Final local validation: 61 backend tests, 13 frontend unit tests, 15 Chromium scenarios; Ruff check/format, ESLint, TypeScript and production build pass. New tests cover quota/auth/transient failure switching, skipping cooling endpoints across requests and replicas, cancelling a slow provider, preserving caller cancellation, not retrying safety rejection, keeping credentials separate and hidden, and identical bilingual server/browser fallback catalogs. Browser tests verify prepared support on quota and network loss, crisis information offline, subsequent message availability, explicit cancellation, and the bounded unanswered-request path. Analysis retains a separate longer per-attempt budget for generation and review. Source scan confirms actual local credentials are absent from tracked/new source; `.env` remains ignored.

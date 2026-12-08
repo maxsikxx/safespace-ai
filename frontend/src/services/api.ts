@@ -1,6 +1,16 @@
 import { t, localizedData, getLocale } from "../i18n";
 import { useQuery } from "@tanstack/react-query";
 import type { Config } from "../types";
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public code: string,
+    public status = 0,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
 export async function api<T>(
   path: string,
   body?: unknown,
@@ -34,9 +44,11 @@ export async function api<T>(
     });
     const result = await response.json();
     if (!response.ok || !result.success)
-      throw new Error(
+      throw new ApiError(
         result.error?.message ||
           t(result.error?.message_kk || "Сұрауды орындау мүмкін болмады."),
+        result.error?.code || "HTTP_ERROR",
+        response.status,
       );
     return (
       ["/resources", "/help-centers", "/assistance/status"].includes(path)
@@ -46,10 +58,14 @@ export async function api<T>(
   } catch (error) {
     if (signal?.aborted) throw new Error(t("Сұрау тоқтатылды."));
     if (timer.signal.aborted)
-      throw new Error(t("Жауап күту уақыты аяқталды. Қайта көріңіз."));
+      throw new ApiError(
+        t("Жауап күту уақыты аяқталды. Қайта көріңіз."),
+        "NETWORK_TIMEOUT",
+      );
     if (error instanceof TypeError || error instanceof SyntaxError)
-      throw new Error(
+      throw new ApiError(
         t("Сервермен байланыс орнатылмады. Интернет қосылымын тексеріңіз."),
+        "NETWORK_UNAVAILABLE",
       );
     throw error;
   } finally {

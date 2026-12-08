@@ -146,7 +146,45 @@ class GeminiProvider(HTTPProvider):
         return "".join(p["text"] for p in candidate["content"]["parts"] if not p.get("thought"))
 
 
-def make_provider(settings, client):
-    return (GeminiProvider if settings.ai_provider == "gemini" else OpenAIProvider)(
-        settings, client
-    )
+def make_provider(settings, client, redis=None):
+    import hashlib
+
+    from pydantic import SecretStr
+
+    from app.ai.providers.resilient import Endpoint, ResilientProvider
+
+    def endpoint(config, model):
+        provider = (GeminiProvider if config.ai_provider == "gemini" else OpenAIProvider)(
+            config, client
+        )
+        identity = hashlib.sha256(
+            (
+                config.ai_provider + config.ai_base_url + config.ai_api_key.get_secret_value()
+            ).encode()
+        ).hexdigest()
+        return Endpoint(provider, model, identity)
+
+    # Failover replaces retries against the same exhausted endpoint.
+    config = settings.model_copy(update={"ai_max_retries": 0})
+    primary = endpoint(config, settings.ai_model)
+    fallbacks = []
+    if settings.ai_enabled:
+        models = settings.ai_fallback_models
+        # Verified account-supported Gemini alternate; other providers need explicit models.
+        if not models and settings.ai_provider == "gemini":
+            models = "gemini-3.5-flash-lite"
+        for model in models.split(",")[:3]:
+            if model.strip():
+                fallbacks.append(endpoint(config, model.strip()))
+        for entry in settings.fallback_configs():
+            alternate = config.model_copy(
+                update={
+                    "ai_provider": entry["provider"],
+                    "ai_api_key": SecretStr(entry["api_key"]),
+                    "ai_model": entry["model"],
+                    "ai_base_url": entry.get("base_url", ""),
+                    "ai_gemini_thinking_level": entry.get("thinking_level", ""),
+                }
+            )
+            fallbacks.append(endpoint(alternate, entry["model"]))
+    return ResilientProvider(primary, fallbacks, settings.ai_failover_attempt_seconds, redis)

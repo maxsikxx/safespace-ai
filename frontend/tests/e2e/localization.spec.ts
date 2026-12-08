@@ -58,12 +58,12 @@ test("chat request uses Russian and stops waiting within five seconds", async ({
   await page.getByRole("checkbox").check();
   await page.getByLabel("Ваше сообщение", { exact: true }).fill("Мне тревожно");
   await page.getByRole("button", { name: "Отправить", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Время ожидания ответа истекло",
-    { timeout: 5500 },
-  );
-  expect(locale).toBe("ru");
   await expect(
-    page.getByRole("button", { name: "Повторить отправку" }),
-  ).toBeVisible();
+    page.getByText("Подготовленная поддержка • не ответ AI", { exact: true }),
+  ).toBeVisible({ timeout: 5500 });
+  expect(locale).toBe("ru");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(
+    page.getByLabel("Ваше сообщение", { exact: true }),
+  ).toBeEnabled();
 });
