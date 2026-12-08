@@ -23,7 +23,7 @@ def provider_settings():
     "status,body,expected",
     [
         (401, {}, "AI_CREDENTIALS"),
-        (429, {}, "AI_BUSY"),
+        (429, {}, "AI_QUOTA"),
         (500, {}, "AI_BUSY"),
         (400, {}, "AI_CONFIGURATION"),
         (

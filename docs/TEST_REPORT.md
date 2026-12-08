@@ -15,7 +15,7 @@ Tests use synthetic, non-personal fixtures. A Gemini key was supplied for the fo
 | pip-audit | 0 known vulnerabilities after updating the local pip tool |
 | Real provider smoke | Gemini synthetic chat: Kazakh generated response in 4.17s; initial Russian request hit the 4.2s deadline, correctly returned AI_TIMEOUT |
 | Real receiving organization delivery | Not run: no receiving organization configured |
-| Public HTTPS/domain deployment | Railway infrastructure prepared; final deployment verification is recorded in the follow-up section below |
+| Public HTTPS/domain deployment | SUCCESS on Railway; public readiness 200, 12 routes rendered at 390/1440px |
 
 ## Coverage
 
@@ -67,3 +67,11 @@ The deployment smoke expects the default disabled AI configuration. The producti
 Added backend checks for concurrent routing/generation, cancellation on deadline, Russian crisis fallback, requested-language review rejection and SPA/API isolation. Added browser scenarios for all routes in Russian, persistent selection, search in translated educational content, keeping a draft when switching language, Russian request locale and aborting an unanswered request within the five-second UI budget.
 
 The first simultaneous local build/test run exhausted workstation memory; stopped the old local Docker containers and reran successfully. The new SPA fallback test initially exposed a leading-slash route issue; fixed normalization and confirmed unknown API/assets stay 404. Legacy routing mocks were updated to implement the new concurrent generation contract. Final local results: 48 backend tests, 13 frontend tests, 12 browser scenarios; TypeScript, ESLint, Ruff and production frontend build pass.
+
+## Public Railway verification
+
+URL: https://safespace-web-production-3c3327fc.up.railway.app
+
+Railway built the root Dockerfile and reported SUCCESS. Public `/api/v1/health/ready` returns ready with AI configured. Chromium visited all 12 routes in Russian at 390px and 1440px: no horizontal overflow, untranslated Kazakh text in main content or page errors. Desktop/mobile screenshots were inspected. `/api/docs`, unknown API routes and missing assets return 404. Redis is healthy and private. GitHub Actions passed for the initial feature commit.
+
+Live AI smoke did not establish successful hosted generation: the first request hit the server deadline, then the provider rejected requests. A direct, secret-redacted diagnostic confirmed Gemini HTTP 429 RESOURCE_EXHAUSTED: 20 free-tier requests per day for the provider-routed model. Added distinct AI_QUOTA handling and reran all 10 provider tests successfully. Local Gemini generated one Kazakh reply in 4.17s earlier, but this is not a claim that every hosted request succeeds within five seconds. Browser waiting is bounded independently at 4.9s; external network timing and provider availability vary. An alternative Flash Lite model did not meet the deadline and was not enabled in production.

@@ -1,5 +1,9 @@
 # SafeSpace AI — что добавить и как запустить
 
+**Публичный сайт:** https://safespace-web-production-3c3327fc.up.railway.app
+
+**Ключ на хостинге:** Railway → проект `safespace-ai` → сервис `safespace-web` → Variables → `AI_API_KEY`. Gemini уже настроен. При ошибке квоты проверьте лимиты Google AI Studio; во время проверки был достигнут бесплатный суточный лимит модели.
+
 Проект находится в `D:\БАКЕ БОТ\safespace-ai`.
 **Развёртывание на Railway и переключение языков:** см. `docs/RAILWAY.md`. На хостинге ключ меняется в сервисе `safespace-web` → Variables → `AI_API_KEY`, а не в локальном `.env`.
 

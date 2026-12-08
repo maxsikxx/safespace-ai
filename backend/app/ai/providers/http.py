@@ -50,6 +50,11 @@ class HTTPProvider(Provider):
                         if attempt < self.s.ai_max_retries:
                             await asyncio.sleep(0.3 * 2**attempt)
                             continue
+                        if response.status_code == 429:
+                            raise ServiceError(
+                                "AI_QUOTA",
+                                "AI провайдерінің сұрау шегі аяқталды. Кейінірек көріңіз; әкімші квотаны тексеруі керек.",
+                            )
                         raise ServiceError("AI_BUSY", UNAVAILABLE)
                     if response.status_code >= 400:
                         raise ServiceError("AI_CONFIGURATION", UNAVAILABLE, 502)

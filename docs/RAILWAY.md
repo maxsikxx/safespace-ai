@@ -2,7 +2,13 @@
 
 The root `Dockerfile` builds React and serves it with FastAPI in one unprivileged container. One public HTTPS service hosts both the SPA and `/api/v1`; Redis is reachable only through Railway's private network. The existing Docker Compose deployment remains available for local use.
 
+Live site: https://safespace-web-production-3c3327fc.up.railway.app
+
 Repository: https://github.com/maxsikxx/safespace-ai (private).
+
+Railway project: https://railway.com/project/cbe2e733-4ec5-453f-95ce-214970c703ed
+
+The site is public; the source repository remains private.
 
 ## Recreate the deployment
 
@@ -57,3 +63,9 @@ Assistance remains a local draft until a verified organization is configured. En
 - [Gemini thinking settings](https://aistudio.google.com/docs/thinking)
 
 No legacy `railway.json` is required: the repository uses the root Dockerfile and service settings. For future infrastructure automation, use Railway's current Infrastructure as Code workflow instead of deprecated per-service Config as Code.
+
+## Provider quota observed during final verification
+
+The configured Gemini 3.5 Flash request was routed by Google to Gemini 3.6 Flash. Google returned HTTP 429 RESOURCE_EXHAUSTED for its free-tier daily request limit of 20. The site does not fabricate an AI answer in this state: it returns a localized AI_QUOTA error. Increase the applicable quota/enable an appropriate billing plan in Google AI Studio, wait for the provider reset, or configure another valid provider/model/key in Railway Variables. A new key in the same Google project may share the same quota. Do not paste a key in chat or commit it. Flash Lite probes did not complete within the latency budget, so the configured model was retained.
+
+Quota dashboard provided by Google: https://ai.dev/rate-limit . Model availability and quota can differ by account and change over time. Successful public deployment is distinct from available provider quota.

@@ -6,6 +6,8 @@ Kazakh/Russian digital safety and non-clinical emotional support application. Re
 
 ## Railway
 
+Live site: https://safespace-web-production-3c3327fc.up.railway.app
+
 Use the root Dockerfile for the combined web/API service and private Redis. Exact settings and key locations: [docs/RAILWAY.md](docs/RAILWAY.md). Chat waits at most 4.9 seconds in the active browser, then shows a retryable timeout if the provider is slow.
 
 ## Start locally with Docker
