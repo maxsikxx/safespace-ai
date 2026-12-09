@@ -36,7 +36,7 @@ Do not add `-v` to shutdown unless you intentionally want to destroy the databas
 * `/assessment`: seven optional reflection questions; deterministic topic suggestions with no clinical score; no network submission.
 * `/assistance`: compose/copy locally while disabled; verified-organization webhook delivery with consent when enabled; unguessable status tokens.
 * `/resources`, `/help-centers`: searchable educational articles and sourced Kazakhstan contacts.
-* `/history`, `/statistics`: explicitly saved IndexedDB records, search/filter/sort/delete, real local counts and charts.
+* `/history`, `/statistics`: IndexedDB records saved manually or after explicit opt-in to autosave, source filters, search/sort/delete, live cross-tab counts and charts. Six labeled demo records initialize a fresh empty browser once; personal counts stay separate.
 * `/privacy`, `/about`, localized 404: data controls and limitations.
 
 Public interface supports Kazakh and Russian, with a persistent language switch and locale-aware AI replies. Dates use `Asia/Qyzylorda`. Noto Sans Cyrillic and Cyrillic Extended fonts are served locally. Original shield/conversation SVG assets are included. Keyboard controls, Radix dialogs, reduced motion, text risk labels and chart summaries are implemented; these are not a claim of accessibility certification.
@@ -166,3 +166,5 @@ Public launch requires native Kazakh content review, specialist crisis-response 
 * Slow builds on a low-memory workstation: run Docker builds, unit tests and browsers sequentially.
 
 MIT project license; bundled Noto Sans is under its separate OFL license in `frontend/public/FONT-LICENSE.txt`.
+
+Full Russian first-person project explanation and operating guide: [PROJECT_EXPLANATION_RU.md](PROJECT_EXPLANATION_RU.md).

@@ -2180,3 +2180,74 @@ footer p {
     padding: 5px 7px;
   }
 }
+
+/* Local history and explicitly labeled demonstration records. */
+.history-controls {
+  margin-bottom: 1.5rem;
+}
+.local-history-settings {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: var(--surface, #f8fafc);
+  border: 1px solid #dbe7f1;
+  border-radius: 12px;
+}
+.local-history-settings .checkbox {
+  margin: 0;
+}
+.local-history-settings .fine-print {
+  margin-bottom: 0;
+}
+.history-controls .actions {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.history-controls label {
+  min-width: 0;
+}
+.history-controls select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0.5rem;
+}
+.record-source {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  margin: 0.5rem 0;
+}
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.recent-grid .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.recent-grid p {
+  overflow-wrap: anywhere;
+}
+.recent-grid time {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+.save-status {
+  margin-top: 1rem;
+}
+@media (max-width: 760px) {
+  .recent-grid {
+    grid-template-columns: 1fr;
+  }
+  .history-controls .actions {
+    align-items: stretch;
+  }
+  .history-controls .actions > * {
+    width: 100%;
+  }
+}

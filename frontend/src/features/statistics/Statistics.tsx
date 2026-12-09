@@ -13,13 +13,23 @@ import {
 import { useReducedMotion } from "motion/react";
 import { categories, risks } from "../../types";
 import { statistics } from "../../services/history";
-import { useHistory } from "../history/History";
+import { useState } from "react";
+import { useHistory } from "../../services/useHistory";
+import {
+  HistoryControls,
+  selectSource,
+  type RecordSource,
+} from "../history/HistoryControls";
+import { RecentRecords } from "../history/RecentAnalyses";
 import { Empty, Loading, Notice, PageHeading } from "../../components/ui";
 export default function Statistics() {
   useLocale();
   const history = useHistory();
   const reduced = useReducedMotion();
-  const data = statistics(history.data?.records ?? []);
+  const [source, setSource] = useState<RecordSource>("all");
+  const records = history.data?.records ?? [];
+  const selected = selectSource(records, source);
+  const data = statistics(selected);
   const byCategory = data.categories.map(([key, count]) => ({
     name: categories[key as keyof typeof categories],
     count,
@@ -34,21 +44,53 @@ export default function Statistics() {
         eyebrow={t("ЖЕКЕ ЖЕРГІЛІКТІ ДЕРЕКТЕР")}
         title={t("Статистика")}
         description={t(
-          "Тек осы браузерде сақтауға келісім берген талдауларыңыз. Бұл қоғамдағы жағдайдың көрсеткіші емес.",
+          "Осы браузердегі жазбалардың статистикасы. Жеке талдаулар мен демо мысалдарды бөлек көруге болады. Бұл қоғамның немесе платформа қолданушыларының статистикасы емес.",
         )}
       />
+      {!history.isPending && !history.isError && (
+        <HistoryControls
+          records={records}
+          source={source}
+          onSource={setSource}
+        />
+      )}
+      {!!history.data?.corrupted && (
+        <Notice tone="error">
+          {t(
+            "Кейбір жазбалардың пішімі бұзылған. Олар статистикаға қосылмайды.",
+          )}
+        </Notice>
+      )}
       {history.isPending ? (
         <Loading />
       ) : history.isError ? (
-        <Notice tone="error">{t("Статистиканы жүктеу мүмкін болмады.")}</Notice>
+        <Notice tone="error">
+          {t("Статистиканы жүктеу мүмкін болмады.")}{" "}
+          <button className="text-link" onClick={() => history.refetch()}>
+            {t("Қайта көру")}
+          </button>
+        </Notice>
       ) : !data.total ? (
-        <Empty />
+        records.length ? (
+          <Notice>
+            {t(
+              "Бұл көріністе жазбалар жоқ. Басқа көріністі таңдаңыз немесе өз талдауыңызды сақтаңыз.",
+            )}
+          </Notice>
+        ) : (
+          <Empty />
+        )
       ) : (
         <>
           <div className="stats-summary">
             <div className="panel">
-              <span>{t("Сақталған талдау")}</span>
-              <strong>{data.total}</strong>
+              <span>{t("Көрсетілген жазбалар")}</span>
+              <strong data-testid="statistics-total">{data.total}</strong>
+              <span>
+                {t("Менің талдауларым:")}{" "}
+                <b data-testid="statistics-personal">{data.personal}</b> ·{" "}
+                {t("Демо:")} <b>{data.demo}</b>
+              </span>
             </div>
             <div className="panel">
               <span>{t("Кездескен санат")}</span>
@@ -59,6 +101,7 @@ export default function Statistics() {
               <strong>{data.days.length}</strong>
             </div>
           </div>
+          <RecentRecords records={selected} />
           <div className="chart-grid">
             {[
               [t("Санаттар бойынша"), byCategory],

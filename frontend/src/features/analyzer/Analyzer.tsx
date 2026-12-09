@@ -8,7 +8,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LockKeyhole, ScanText, ShieldCheck } from "lucide-react";
 import { api, useConfig } from "../../services/api";
 import { saveRecord } from "../../services/history";
-import { categories, resultSchema, type Analysis } from "../../types";
+import { useHistorySettings } from "../../services/useHistory";
+import { LocalHistorySettings } from "../history/HistoryControls";
+import {
+  categories,
+  resultSchema,
+  type Analysis,
+  type SavedRecord,
+} from "../../types";
 import {
   Crisis,
   Loading,
@@ -16,13 +23,21 @@ import {
   PageHeading,
   RiskBadge,
 } from "../../components/ui";
-export function Result({ result }: { result: Analysis }) {
+export function Result({
+  result,
+  demo = false,
+}: {
+  result: Analysis;
+  demo?: boolean;
+}) {
   useLocale();
   return (
     <section className="result panel" aria-label={t("Талдау нәтижесі")}>
       {result.urgent_help_recommended && <Crisis />}
       <div className="result-top">
-        <span className="eyebrow">{t("ТАЛДАУ НӘТИЖЕСІ")}</span>
+        <span className="eyebrow">
+          {demo ? t("ДЕМО • AI талдауы емес") : t("ТАЛДАУ НӘТИЖЕСІ")}
+        </span>
         <RiskBadge risk={result.risk_level} />
       </div>
       <h2>{categories[result.primary_category]}</h2>
@@ -61,9 +76,13 @@ export function Result({ result }: { result: Analysis }) {
         ))}
       </ul>
       <p className="fine-print">
-        {t(
-          "Бұл — ықтимал қарым-қатынас қаупін бағалайтын AI кеңесі. Кәсіби диагноз немесе құқықтық дәлел емес.",
-        )}
+        {demo
+          ? t(
+              "Бұл — интерфейсті көрсетуге арналған оқу мысалы, нақты AI талдауы емес.",
+            )
+          : t(
+              "Бұл — ықтимал қарым-қатынас қаупін бағалайтын AI кеңесі. Кәсіби диагноз немесе құқықтық дәлел емес.",
+            )}
       </p>
       <div className="actions">
         <Link className="button secondary" to="/assistant">
@@ -106,38 +125,96 @@ export default function Analyzer() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const currentRecord = useRef<SavedRecord | null>(null);
+  const saveLock = useRef(false);
+  const submitLock = useRef(false);
+  const requestId = useRef(0);
+  const historySettings = useHistorySettings();
   const [excerpt, setExcerpt] = useState("");
   const [saveConsent, setSaveConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const query = useQueryClient();
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(
+    () => () => {
+      requestId.current++;
+      abort.current?.abort();
+    },
+    [],
+  );
   async function submit(data: Fields) {
+    if (submitLock.current || saveLock.current) return;
+    submitLock.current = true;
+    const id = ++requestId.current;
+    const autoSave = historySettings.data?.autoSave === true;
     abort.current = new AbortController();
     setBusy(true);
     setError("");
     setResult(null);
     setSaved(false);
+    setSaveError("");
+    currentRecord.current = null;
     setSaveConsent(false);
     setExcerpt("");
     try {
-      setResult(
-        resultSchema.parse(await api("/analysis", data, abort.current.signal)),
+      const analyzed = resultSchema.parse(
+        await api("/analysis", data, abort.current.signal),
       );
+      if (id !== requestId.current) return;
+      const record: SavedRecord = {
+        id: crypto.randomUUID(),
+        schema_version: 1,
+        source: "analysis",
+        created_at: new Date().toISOString(),
+        excerpt: "",
+        result: { ...analyzed, flagged_segments: [] },
+      };
+      currentRecord.current = record;
+      setResult(analyzed);
+      if (autoSave) {
+        setSaving(true);
+        try {
+          const stored = await saveRecord(record, true);
+          if (id === requestId.current) {
+            setSaved(stored);
+            if (stored) void query.invalidateQueries({ queryKey: ["history"] });
+          }
+        } catch {
+          if (id === requestId.current)
+            setSaveError(
+              t(
+                "Браузерге сақтау мүмкін болмады. Құрылғы жадын және рұқсаттарды тексеріңіз.",
+              ),
+            );
+        } finally {
+          if (id === requestId.current) setSaving(false);
+        }
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("Талдау орындалмады."));
+      if (id === requestId.current)
+        setError(e instanceof Error ? e.message : t("Талдау орындалмады."));
     } finally {
-      setBusy(false);
+      submitLock.current = false;
+      if (id === requestId.current) setBusy(false);
     }
   }
   async function save() {
-    if (!result) return;
+    if (
+      !result ||
+      !currentRecord.current ||
+      !saveConsent ||
+      saved ||
+      saveLock.current
+    )
+      return;
+    const id = requestId.current;
+    saveLock.current = true;
     setSaving(true);
+    setSaveError("");
     try {
       await saveRecord({
-        id: crypto.randomUUID(),
-        schema_version: 1,
-        created_at: new Date().toISOString(),
+        ...currentRecord.current,
         excerpt,
         result: {
           ...result,
@@ -146,16 +223,18 @@ export default function Analyzer() {
             : [],
         },
       });
-      await query.invalidateQueries({ queryKey: ["history"] });
-      setSaved(true);
+      if (id === requestId.current) setSaved(true);
+      void query.invalidateQueries({ queryKey: ["history"] });
     } catch {
-      setError(
-        t(
-          "Браузерге сақтау мүмкін болмады. Құрылғы жадын және рұқсаттарды тексеріңіз.",
-        ),
-      );
+      if (id === requestId.current)
+        setSaveError(
+          t(
+            "Браузерге сақтау мүмкін болмады. Құрылғы жадын және рұқсаттарды тексеріңіз.",
+          ),
+        );
     } finally {
-      setSaving(false);
+      saveLock.current = false;
+      if (id === requestId.current) setSaving(false);
     }
   }
   return (
@@ -231,6 +310,7 @@ export default function Analyzer() {
                 {form.formState.errors.consent.message}
               </p>
             )}
+            <LocalHistorySettings disabled={busy || saving} />
             {config.isPending ? (
               <Loading />
             ) : config.isError ? (
@@ -269,7 +349,7 @@ export default function Analyzer() {
               ) : (
                 <button
                   className="button primary"
-                  disabled={!config.data?.ai_enabled}
+                  disabled={!config.data?.ai_enabled || saving}
                 >
                   <ScanText size={18} />
                   {t("Талдау")}
@@ -278,7 +358,7 @@ export default function Analyzer() {
               <button
                 type="button"
                 className="button text"
-                disabled={busy}
+                disabled={busy || saving}
                 onClick={() => {
                   form.reset();
                   setResult(null);
@@ -291,6 +371,24 @@ export default function Analyzer() {
           </form>
           {result && (
             <>
+              <div className="save-status" role="status">
+                {saved ? (
+                  <Notice tone="success">
+                    {t("Нәтиже тарихқа сақталды. Статистика жаңартылды.")}{" "}
+                    <Link to="/history">{t("Тарихты ашу")}</Link> ·{" "}
+                    <Link to="/statistics">{t("Статистика")}</Link>
+                  </Notice>
+                ) : saving ? (
+                  <Notice>{t("Сақталуда…")}</Notice>
+                ) : (
+                  <Notice>
+                    {t(
+                      "Нәтиже әлі сақталмаған. Төменде сақтаңыз немесе келесі талдаулар үшін автоматты сақтауды қосыңыз.",
+                    )}
+                  </Notice>
+                )}
+              </div>
+              {saveError && <Notice tone="error">{saveError}</Notice>}
               <Result result={result} />
               <section className="panel save-panel">
                 <h3>{t("Нәтижені өз браузеріңізде сақтау")}</h3>
@@ -307,6 +405,7 @@ export default function Analyzer() {
                   id="excerpt"
                   maxLength={500}
                   rows={2}
+                  disabled={saved || saving}
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
                   placeholder={t("Бастапқы мәтін әдепкіде сақталмайды")}
@@ -314,6 +413,7 @@ export default function Analyzer() {
                 <label className="checkbox">
                   <input
                     type="checkbox"
+                    disabled={saved || saving}
                     checked={saveConsent}
                     onChange={(e) => setSaveConsent(e.target.checked)}
                   />
@@ -333,6 +433,7 @@ export default function Analyzer() {
                   </button>
                   <button
                     className="button secondary"
+                    disabled={saving}
                     onClick={() => {
                       form.reset();
                       setResult(null);

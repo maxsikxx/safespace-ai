@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import Layout from "./layouts/Layout";
 import Home from "./pages/Home";
 import { Loading } from "./components/ui";
+import { useHistorySync } from "./services/useHistory";
 const Analyzer = lazy(() => import("./features/analyzer/Analyzer"));
 const Assistant = lazy(() => import("./features/assistant/Assistant"));
 const Assessment = lazy(() => import("./features/assessment/Assessment"));
@@ -27,6 +28,7 @@ const NotFound = lazy(() =>
 );
 export default function App() {
   useLocale();
+  useHistorySync();
   return (
     <Suspense fallback={<Loading />}>
       <Routes>

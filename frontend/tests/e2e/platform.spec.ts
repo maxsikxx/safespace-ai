@@ -6,6 +6,11 @@ test("analysis categories, explicit save, history deletion and statistics", asyn
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Қауіпсіз цифрлық орта",
   );
+  await page.goto("/privacy");
+  await page
+    .getByRole("button", { name: "Барлық жергілікті тарихты өшіру" })
+    .click();
+  await page.getByRole("button", { name: "Растау" }).click();
   for (const [text, label] of [
     ["Бүгін өте әдемі көрініп тұрсың", "Қауіпсіз мәтін"],
     ["Сен ақымақсың", "Қорлау және кемсіту"],
@@ -14,7 +19,7 @@ test("analysis categories, explicit save, history deletion and statistics", asyn
   ]) {
     await page.goto("/analyze");
     await page.getByLabel("Мәтінді енгізіңіз", { exact: true }).fill(text);
-    await page.getByRole("checkbox").check();
+    await page.locator('input[name="consent"]').check();
     await page.getByRole("button", { name: "Талдау", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: label, exact: true }),
@@ -27,7 +32,7 @@ test("analysis categories, explicit save, history deletion and statistics", asyn
   await expect(page.getByRole("button", { name: "Сақталды" })).toBeVisible();
   await page.goto("/statistics");
   await expect(
-    page.getByText("Сақталған талдау", { exact: true }),
+    page.getByText("Көрсетілген жазбалар", { exact: true }),
   ).toBeVisible();
   await page.goto("/history");
   await expect(page.getByText("Бастапқы мәтін сақталмаған.")).toBeVisible();
@@ -125,7 +130,7 @@ test("network failure keeps content and cancellation works", async ({
   await page
     .getByLabel("Мәтінді енгізіңіз", { exact: true })
     .fill("Сынақ мәтіні");
-  await page.getByRole("checkbox").check();
+  await page.locator('input[name="consent"]').check();
   await page.route("**/api/v1/analysis", (route) =>
     route.fulfill({
       status: 503,

@@ -6,10 +6,10 @@ Tests use synthetic, non-personal fixtures. A Gemini key was supplied for the fo
 |---|---|
 | Frontend TypeScript + production Vite build | Passed |
 | ESLint | Passed |
-| Vitest + React Testing Library | 18 passed |
+| Vitest + React Testing Library | 21 passed |
 | Ruff check and format check | Passed |
 | Pytest | 71 passed |
-| Playwright Chromium | 17 passed on the built frontend with isolated test backend |
+| Playwright Chromium | 20 distinct scenarios passed across the full run and targeted reruns after the checkbox fix |
 | npm audit, all dependencies | 0 known vulnerabilities |
 | npm audit, production dependencies | 0 known vulnerabilities |
 | pip-audit | 0 known vulnerabilities after updating the local pip tool |
@@ -103,3 +103,15 @@ Validation: 71 backend tests, 18 frontend unit tests, 17 Playwright scenarios pa
 A synthetic real Gemini 3.1 Flash-Lite conversation returned a generated reply through independent review in 2.5 seconds with a 1.8-second per-attempt budget. This local probe used the existing Gemini key and no OpenAI calls. It does not establish guaranteed public latency or model quality beyond that synthetic input.
 
 Public deployment `527fe99`: GitHub Actions and Railway both reported success. Public config confirms the two-call path and bounded context. A real Chromium conversation at 390px returned HTTP 200 `generated` twice: 1.938 seconds and 3.797 seconds. The first reply asked whether classmates or others were involved; after the synthetic user supplied two classmates, two weeks and name-calling, the second acknowledged those details and asked about the experience/impact instead of immediately giving a checklist. It still combined two related information needs in one question, so strict one-question behavior is a prompt target rather than a hard semantic guarantee. No browser alerts, page errors or horizontal overflow occurred, and the composer remained available. Screenshots and synthetic replies are kept in ignored local artifacts. This verifies two actual generated turns, not an unlimited quota or universal five-second guarantee.
+
+## History and statistics audit — 2026-12-09
+
+The principal empty-history issue was the previously required separate post-result save consent/action, not a server database failure. Chat/questionnaire interactions and unsuccessful analyses never counted as saved analyses. Added explicit one-time opt-in autosave before analysis, a result-level saved/unsaved/error status, stable per-result IDs, storage-retry handling, and request guards. IndexedDB upgrades from v1 to v2 without clearing existing records and stores the opt-in setting. Cross-tab invalidation and focus refresh keep history, recent cards and statistics consistent. Full clearing revokes autosave and suppresses automatic demo reseeding.
+
+Six clearly labeled editorial demonstration records initialize an empty browser once. These are not generated AI findings or user activity. Source filters and separate personal/demo counts distinguish them. Existing personal records are not replaced or silently supplemented. Repeated example imports are idempotent; removing examples preserves personal records. Demo text follows the selected locale; saved personal output retains its original language.
+
+Initial browser testing found delayed visual checkbox feedback while an IndexedDB write was pending. Fixed immediate display of the pending choice, retaining rollback/error behavior on failure. The main 6→7→8 record flow, reload, cross-tab invalidation, filtering, single deletion, demo-only removal and privacy clearing passed. Unit tests verify v1 migration, old records, empty initialization, no reseeding after deletion, source counts, consent-gated writes, duplicate prevention and corruption handling. Backend regression tests: 71 passed; frontend unit tests: 21 passed; production dependency audit reported zero vulnerabilities. Final browser/deployment evidence is recorded below after verification.
+
+Railway runtime review found no ERROR/Traceback/Exception/CRITICAL markers in the 51 returned deployment log entries. Last-hour memory samples were approximately 0.069–0.073 GB. This is a bounded log/metrics inspection, not a complete historical or load audit. The detailed first-person Russian delivery document is PROJECT_EXPLANATION_RU.md.
+
+Final local history checks: the three targeted browser scenarios passed, including synthetic storage-quota failure followed by one successful manual save, the complete cross-tab count/deletion flow, and exclusion of unsaved/failed analyses. Combined with the other 17 passing browser scenarios, all 20 distinct scenarios passed across the full run and targeted reruns. Production build, TypeScript, ESLint and Prettier passed. The first-person guide has 23 sections and about 28,000 characters; source scans found no configured credentials or OpenAI project keys.

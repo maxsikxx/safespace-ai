@@ -11,7 +11,7 @@ flowchart LR
   F --> R[Redis rate windows / concurrency leases]
   F -->|Optional assistance metadata| P[(PostgreSQL)]
   F -->|Allowlisted signed HTTPS| W[Verified recipient]
-  U -->|Explicit save| I[(IndexedDB)]
+  U -->|Manual save / opt-in autosave| I[(IndexedDB)]
   I --> H[History and local statistics]
 ```
 
@@ -28,7 +28,7 @@ flowchart TD
   C --> L[Language and independent safety review]
   L --> View[Localized result]
   View --> Save{Explicit local consent?}
-  Save -->|Yes| DB[IndexedDB v1]
+  Save -->|Yes| DB[IndexedDB v2]
   Save -->|No| Memory[Page memory only]
   DB --> Filter[Search / filter / sort]
   DB --> Stats[Counts grouped by Kazakhstan date]
@@ -36,7 +36,7 @@ flowchart TD
   Delete --> Refresh[Invalidate history query and statistics]
 ```
 
-Local schema: database `safespace-local`, version 1, store `analyses`, primary key `id`. Each record carries schema_version 1 and result schema_version 1.0; upgrades run through IndexedDB's version transaction. Unknown/corrupted records are counted and excluded rather than guessed; clear-all can remove them. Future versions must add explicit migrations. Search covers approved excerpt and summary, never hidden original input.
+Local schema: database `safespace-local`, version 2, stores `analyses` (primary key `id`) and `settings`. The version-2 upgrade preserves existing analyses and adds opt-in autosave and one-time demo initialization settings. Each record carries schema_version 1 and result schema_version 1.0; upgrades run through IndexedDB's version transaction. Unknown/corrupted records are counted and excluded rather than guessed; clear-all can remove them. Future versions must add explicit migrations. Search covers approved excerpt and summary, never hidden original input.
 
 ```mermaid
 flowchart LR
@@ -58,3 +58,5 @@ No message queue is required: assistance is synchronously sent once with recipie
 ## Railway topology
 
 The root Dockerfile combines the compiled SPA and FastAPI into one non-root web service. Railway terminates HTTPS and supplies the public origin; Redis is a separate private service. The app serves SPA deep links, refuses unknown API routes, and adds CSP/security headers. This avoids cross-origin frontend/API configuration. See RAILWAY.md for deployment settings.
+
+A result gets one stable ID at completion; retry writes replace that record rather than duplicate it. Auto-save checks persisted consent in the write transaction so clearing history or revoking consent in another tab can prevent an in-flight result from being stored. Six editorial demo examples have `source: demo`; old records without this optional field count as personal analyses. Empty first-use initialization is transactional/idempotent, and clearing data sets a marker preventing silent reseeding. Full clear disables autosave. BroadcastChannel carries only a change signal and invalidates shared query caches; focus also refreshes them. No history API or server history database is introduced.

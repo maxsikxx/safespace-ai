@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Crisis } from "../components/ui";
+import RecentAnalyses from "../features/history/RecentAnalyses";
 function SafetyArt() {
   useLocale();
   return (
@@ -205,6 +206,7 @@ export default function Home() {
           })}
         </div>
       </section>
+      <RecentAnalyses />
       <section className="workflow section">
         <div>
           <span className="eyebrow">{t("ҚАЛАЙ ЖҰМЫС ІСТЕЙДІ?")}</span>

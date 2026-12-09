@@ -91,7 +91,7 @@ describe("application interactions", () => {
       screen.getByLabelText("Мәтінді енгізіңіз"),
       "Тексеру мәтіні",
     );
-    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getAllByRole("checkbox")[0]);
     await user.click(screen.getByRole("button", { name: "Талдау" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Қызмет уақытша қолжетімсіз.",

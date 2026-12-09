@@ -52,6 +52,7 @@ export const recordSchema = z.object({
   created_at: z.string().datetime(),
   excerpt: z.string().max(500),
   result: resultSchema,
+  source: z.enum(["analysis", "demo"]).optional(),
 });
 export type SavedRecord = z.infer<typeof recordSchema>;
 export type Config = {

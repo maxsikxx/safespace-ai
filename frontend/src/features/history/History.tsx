@@ -1,11 +1,15 @@
 import { useLocale, t } from "../../i18n";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
+import { useHistory } from "../../services/useHistory";
+import { displayRecord } from "../../services/demo";
 import {
-  clearRecords,
-  deleteRecord,
-  loadRecords,
-} from "../../services/history";
+  HistoryControls,
+  selectSource,
+  type RecordSource,
+} from "./HistoryControls";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearRecords, deleteRecord } from "../../services/history";
 import { dateKK } from "../../services/api";
 import { categories, risks } from "../../types";
 import {
@@ -17,9 +21,6 @@ import {
   RiskBadge,
 } from "../../components/ui";
 import { Result } from "../analyzer/Analyzer";
-export function useHistory() {
-  return useQuery({ queryKey: ["history"], queryFn: loadRecords });
-}
 export default function History() {
   useLocale();
   const history = useHistory();
@@ -28,9 +29,13 @@ export default function History() {
   const [category, setCategory] = useState("");
   const [risk, setRisk] = useState("");
   const [sort, setSort] = useState("new");
-  const [selected, setSelected] = useState<string | null>(null);
-  const records = history.data?.records ?? [];
-  const filtered = records
+  const location = useLocation();
+  const [selected, setSelected] = useState<string | null>(
+    location.state?.recordId ?? null,
+  );
+  const [source, setSource] = useState<RecordSource>("all");
+  const records = (history.data?.records ?? []).map(displayRecord);
+  const filtered = selectSource(records, source)
     .filter(
       (r) =>
         (!category || r.result.primary_category === category) &&
@@ -41,8 +46,8 @@ export default function History() {
     )
     .sort((a, b) =>
       sort === "new"
-        ? b.created_at.localeCompare(a.created_at)
-        : a.created_at.localeCompare(b.created_at),
+        ? Date.parse(b.created_at) - Date.parse(a.created_at)
+        : Date.parse(a.created_at) - Date.parse(b.created_at),
     );
   return (
     <>
@@ -50,7 +55,7 @@ export default function History() {
         eyebrow={t("ОСЫ БРАУЗЕРДЕ ҒАНА")}
         title={t("Талдау тарихы")}
         description={t(
-          "Мұнда өзіңіз сақтаған нәтижелер ғана көрінеді. Ортақ құрылғыда олар басқа адамға қолжетімді болуы мүмкін.",
+          "Мұнда сақталған талдаулар мен бөлек белгіленген демонстрациялық мысалдар көрсетіледі. Ортақ құрылғыда оларды басқа адам көре алады.",
         )}
       />
       {history.isPending ? (
@@ -64,6 +69,11 @@ export default function History() {
         </Notice>
       ) : (
         <>
+          <HistoryControls
+            records={records}
+            source={source}
+            onSource={setSource}
+          />
           {!!history.data.corrupted && (
             <Notice tone="error">
               {t(
@@ -115,14 +125,13 @@ export default function History() {
           </div>
           <div className="section-title">
             <span>
-              {filtered.length}
-              {t("жазба")}
+              {filtered.length} {t("жазба")}
             </span>
             <Confirm
               label={t("Барлығын өшіру")}
               title={t("Барлық тарихты өшіру керек пе?")}
               description={t(
-                "Сақталған нәтижелер жойылып, статистика тазарады. Бұл әрекетті қайтару мүмкін емес.",
+                "Сақталған нәтижелер жойылып, статистика тазарады және автоматты сақтау өшеді. Демо жазбалар өздігінен қайтып келмейді. Жоюды қайтару мүмкін емес.",
               )}
               danger
               onConfirm={async () => {
@@ -143,6 +152,11 @@ export default function History() {
                   <time dateTime={r.created_at}>{dateKK(r.created_at)}</time>
                   <RiskBadge risk={r.result.risk_level} />
                 </div>
+                <span className="record-source">
+                  {r.source === "demo"
+                    ? t("ДЕМО • AI талдауы емес")
+                    : t("Менің талдауым")}
+                </span>
                 <h2>{categories[r.result.primary_category]}</h2>
                 <p>{r.excerpt || t("Бастапқы мәтін сақталмаған.")}</p>
                 <div className="actions">
@@ -166,7 +180,9 @@ export default function History() {
                     }}
                   />
                 </div>
-                {selected === r.id && <Result result={r.result} />}
+                {selected === r.id && (
+                  <Result result={r.result} demo={r.source === "demo"} />
+                )}
               </section>
             ))
           )}
