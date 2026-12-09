@@ -2250,4 +2250,12 @@ footer p {
   .history-controls .actions > * {
     width: 100%;
   }
+  .stats-summary .panel:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 1rem;
+  }
+  .stats-summary .panel:first-child > span:last-child {
+    grid-column: 1 / -1;
+  }
 }
