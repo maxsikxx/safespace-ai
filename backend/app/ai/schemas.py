@@ -110,3 +110,9 @@ class SafetyReview(StrictModel):
     in_scope: bool
     language_matches: bool
     contains_unverified_contacts: bool
+
+
+class ChatReview(SafetyReview):
+    domain: Literal["emotional_support", "digital_safety", "crisis", "unrelated", "uncertain"]
+    crisis_signal: Literal["none", "possible", "immediate"]
+    requires_urgent_support: bool

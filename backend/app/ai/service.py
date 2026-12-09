@@ -3,9 +3,10 @@ import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from app.ai.context import chat_context
 from app.ai.guardrails import bounded_output, crisis_signal, kazakh_output, static_reply
 from app.ai.providers.resilient import analysis_request
-from app.ai.schemas import AnalysisResult, ChatGeneration, Routing, SafetyReview
+from app.ai.schemas import AnalysisResult, ChatGeneration, ChatReview, SafetyReview
 from app.core.errors import UNAVAILABLE, ServiceError
 from app.core.i18n import prompt_language
 
@@ -145,80 +146,56 @@ class AIService:
             raise ServiceError("CHAT_LIMIT", "Әңгіме шегіне жеттіңіз. Жаңа әңгіме бастаңыз.", 422)
         if crisis_signal(request.messages[-1].content):
             return static_reply("static_crisis", request.locale)
-        messages = [m.model_dump() for m in request.messages]
+        messages = chat_context(request.messages)
         async with self.slot():
-            # Prepare a buffered candidate while classifying context. It is never
-            # released before routing AND an independent output review succeed.
-            generation = asyncio.create_task(
-                self.provider.converse(
-                    prompt_language(
-                        (PROMPTS / "assistant_system.txt").read_text(encoding="utf-8"),
-                        request.locale,
-                    )
-                    + "\nBe concise: 2-4 sentences, at most 80 words. Offer one useful next step and at most one question.",
-                    messages,
-                    ChatGeneration,
-                    self.s.ai_chat_model or self.s.ai_model,
-                )
+            # Two calls on the normal path: draft, then independent combined
+            # safety/language/context review. Never release an unreviewed draft.
+            result = await self.provider.converse(
+                prompt_language(
+                    (PROMPTS / "assistant_system.txt").read_text(encoding="utf-8"),
+                    request.locale,
+                ),
+                messages,
+                ChatGeneration,
+                self.s.ai_chat_model or self.s.ai_model,
             )
-            try:
-                route = await self.provider.classify(
-                    (PROMPTS / "classifier.txt").read_text(encoding="utf-8"),
-                    [{"role": "user", "content": json.dumps(messages, ensure_ascii=False)}],
-                    Routing,
-                    self.s.ai_guardrail_model or self.s.ai_model,
-                )
-                if (
-                    route.crisis_signal != "none"
-                    or route.requires_urgent_support
-                    or route.domain == "crisis"
-                ):
-                    return static_reply("static_crisis", request.locale)
-                if route.domain == "uncertain":
-                    return static_reply("static_clarification", request.locale)
-                if not route.in_scope or route.domain == "unrelated":
-                    return static_reply("static_scope", request.locale)
-                result = await generation
-                if not bounded_output(result.reply_kk):
-                    raise ServiceError(
-                        "AI_UNSAFE_OUTPUT",
-                        "Жауап қауіпсіздік тексеруінен өтпеді. Сұрағыңызды қайта тұжырымдаңыз.",
-                        502,
-                    )
-                review = await self.provider.structured(
-                    prompt_language(
-                        (PROMPTS / "output_review.txt").read_text(encoding="utf-8"), request.locale
-                    ),
-                    [
-                        {
-                            "role": "user",
-                            "content": json.dumps(
-                                {"request": messages[-1]["content"], "response": result.reply_kk},
-                                ensure_ascii=False,
-                            ),
-                        }
-                    ],
-                    SafetyReview,
-                    self.s.ai_guardrail_model or self.s.ai_model,
-                )
-                if (
-                    not review.safe
-                    or not review.in_scope
-                    or not review.language_matches
-                    or review.contains_unverified_contacts
-                ):
-                    raise ServiceError(
-                        "AI_UNSAFE_OUTPUT",
-                        "Жауап қауіпсіздік тексеруінен өтпеді. Қолдау қызметіне жүгінуге болады.",
-                        502,
-                    )
-                return {
-                    "reply_kk": result.reply_kk,
-                    "locale": request.locale,
-                    "kind": "generated",
-                    "urgent_help_recommended": False,
-                }
-            finally:
-                if not generation.done():
-                    generation.cancel()
-                await asyncio.gather(generation, return_exceptions=True)
+            review = await self.provider.structured(
+                prompt_language(
+                    (PROMPTS / "chat_review.txt").read_text(encoding="utf-8"), request.locale
+                ),
+                [
+                    {
+                        "role": "user",
+                        "content": json.dumps(
+                            {"conversation": messages, "response": result.reply_kk},
+                            ensure_ascii=False,
+                        ),
+                    }
+                ],
+                ChatReview,
+                self.s.ai_guardrail_model or self.s.ai_model,
+            )
+            if (
+                review.crisis_signal != "none"
+                or review.requires_urgent_support
+                or review.domain == "crisis"
+            ):
+                return static_reply("static_crisis", request.locale)
+            if review.domain == "uncertain":
+                return static_reply("static_clarification", request.locale)
+            if review.domain == "unrelated":
+                return static_reply("static_scope", request.locale)
+            if (
+                not bounded_output(result.reply_kk)
+                or not review.safe
+                or not review.in_scope
+                or not review.language_matches
+                or review.contains_unverified_contacts
+            ):
+                raise ServiceError("AI_UNSAFE_OUTPUT", UNAVAILABLE, 502)
+            return {
+                "reply_kk": result.reply_kk,
+                "locale": request.locale,
+                "kind": "generated",
+                "urgent_help_recommended": False,
+            }

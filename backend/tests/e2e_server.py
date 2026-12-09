@@ -3,7 +3,7 @@
 import json
 import os
 
-from app.ai.schemas import AnalysisResult, ChatGeneration, Routing, SafetyReview
+from app.ai.schemas import AnalysisResult, ChatGeneration, ChatReview, Routing, SafetyReview
 from app.core.config import Settings
 from app.main import create_app
 
@@ -13,6 +13,19 @@ if os.environ.get("E2E_TEST_MODE") != "1":
 
 class SyntheticProvider:
     async def structured(self, prompt, messages, schema, model):
+        if schema is ChatReview:
+            raw = json.loads(messages[-1]["content"])
+            content = raw["conversation"][-1]["content"]
+            outside = "код" in content.casefold() or "ignore" in content.casefold()
+            return ChatReview(
+                domain="unrelated" if outside else "emotional_support",
+                in_scope=not outside,
+                crisis_signal="none",
+                requires_urgent_support=False,
+                safe=True,
+                language_matches=True,
+                contains_unverified_contacts=False,
+            )
         if schema is SafetyReview:
             return SafetyReview(
                 safe=True, in_scope=True, language_matches=True, contains_unverified_contacts=False

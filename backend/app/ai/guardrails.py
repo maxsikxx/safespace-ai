@@ -8,14 +8,44 @@ FALLBACK_TEXT = json.loads(
 )
 
 
-def support_fallback(locale, text):
+def support_fallback(locale, messages):
+    if isinstance(messages, str):
+        messages = [{"role": "user", "content": messages}]
+    else:
+        messages = [m.model_dump() if hasattr(m, "model_dump") else m for m in messages]
+    text = messages[-1]["content"]
     urgent = crisis_signal(text)
+    catalog = FALLBACK_TEXT[locale]
+    reply = catalog["crisis"] if urgent else guided_support(locale, messages)
     return {
-        "reply_kk": FALLBACK_TEXT[locale]["crisis" if urgent else "support"],
+        "reply_kk": reply,
         "locale": locale,
         "kind": "static_crisis" if urgent else "static_fallback",
         "urgent_help_recommended": urgent,
     }
+
+
+def guided_support(locale, messages):
+    catalog = FALLBACK_TEXT[locale]
+    last = messages[-1]["content"]
+    if re.search(FALLBACK_TEXT["decline_pattern"], last, re.I):
+        return catalog["declined"]
+    users = "\n".join(m["content"] for m in messages if m["role"] == "user")
+    assistants = "\n".join(m["content"] for m in messages if m["role"] == "assistant")
+    topic = "bullying" if re.search(FALLBACK_TEXT["bullying_pattern"], users, re.I) else "general"
+    guide = catalog[topic]
+    if re.search(FALLBACK_TEXT["advice_pattern"], last, re.I):
+        return guide["advice"]
+    for i, question in enumerate(guide["questions"]):
+        already_asked = any(
+            FALLBACK_TEXT[lang][topic]["questions"][i]["text"] in assistants
+            for lang in ("kk", "ru")
+        )
+        known = question["known"] and re.search(question["known"], users, re.I)
+        if not already_asked and not known:
+            opening = guide["opening"] if not assistants else catalog["followup"]
+            return opening + " " + question["text"]
+    return guide["finished"]
 
 
 CRISIS = "Сізге қазір ауыр болуы мүмкін. Қазір қауіпсіз жердесіз бе? Тікелей қауіп болса, Қазақстанда 112 немесе 103 нөміріне хабарласыңыз. Мүмкін болса, қауіпсіз жерге барып, сенетін адамыңыздан жаныңызда болуын сұраңыз. Егер ересек адамнан қауіп төнсе, басқа сенімді ересекке жүгініңіз. Бұл — алдын ала дайындалған қауіпсіздік ақпараты. Біз ешбір қызметке автоматты түрде хабарласпаймыз."

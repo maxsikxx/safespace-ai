@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     ai_gemini_thinking_level: str = ""
     ai_fallback_models: str = ""
     ai_fallback_providers: SecretStr = SecretStr("[]")
-    ai_failover_attempt_seconds: float = 1.5
+    ai_failover_attempt_seconds: float = 1.8
     static_dir: str = ""
     trust_railway_proxy: bool = False
     rate_ai_per_minute: int = 12

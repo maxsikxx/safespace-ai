@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Copy, MessageCircleHeart, Plus, Send, Square } from "lucide-react";
 import { api, ApiError, useConfig } from "../../services/api";
 import { localSupport } from "./fallback";
+import { conversationWindow } from "./context";
 import type { ChatMessage } from "../../types";
 import {
   Confirm,
@@ -37,6 +38,7 @@ export default function Assistant() {
   const scroller = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
   const generation = useRef(0);
+  const localUntil = useRef(0);
   useEffect(
     () => () => {
       generation.current++;
@@ -75,18 +77,24 @@ export default function Assistant() {
     setBusy(true);
     abort.current = new AbortController();
     try {
-      const answer = await api<{
-        reply_kk: string;
-        kind: string;
-        urgent_help_recommended: boolean;
-      }>(
-        "/chat",
-        {
-          messages: pending.map(({ role, content }) => ({ role, content })),
-          consent: true,
-        },
-        abort.current.signal,
-      );
+      const answer =
+        Date.now() < localUntil.current
+          ? localSupport(requestLocale, pending)
+          : await api<{
+              reply_kk: string;
+              kind: string;
+              urgent_help_recommended: boolean;
+            }>(
+              "/chat",
+              {
+                messages: conversationWindow(
+                  pending,
+                  config.data?.max_chat_messages,
+                ),
+                consent: true,
+              },
+              abort.current.signal,
+            );
       if (id !== generation.current) return;
       setMessages([
         ...pending,
@@ -100,12 +108,11 @@ export default function Assistant() {
         e instanceof ApiError &&
         (e.code.startsWith("AI_") ||
           e.code.startsWith("NETWORK_") ||
+          e.code === "RATE_LIMIT" ||
           e.status >= 500)
       ) {
-        const answer = localSupport(
-          requestLocale,
-          pending.at(-1)?.content ?? "",
-        );
+        if (e.code === "RATE_LIMIT") localUntil.current = Date.now() + 60000;
+        const answer = localSupport(requestLocale, pending);
         setMessages([
           ...pending,
           { role: "assistant", content: answer.reply_kk, kind: answer.kind },
@@ -286,18 +293,20 @@ export default function Assistant() {
               ) : (
                 <button
                   className="button primary"
-                  disabled={
-                    !consent ||
-                    !draft.trim() ||
-                    !!failed ||
-                    messages.length >= (config.data?.max_chat_messages ?? 24)
-                  }
+                  disabled={!consent || !draft.trim() || !!failed}
                 >
                   <Send size={18} />
                   {t("Жіберу")}
                 </button>
               )}
             </form>
+            {messages.length > 15 && (
+              <p className="fine-print">
+                {t(
+                  "Ұзақ әңгімеде көмекші бастапқы және соңғы хабарламаларды ескереді. Бұрынғы маңызды мәліметті еске сала аласыз.",
+                )}
+              </p>
+            )}
             {failed && (
               <button
                 className="text-link"

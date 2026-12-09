@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.ai.guardrails import crisis_signal
-from app.ai.schemas import AnalysisResult, Routing, SafetyReview
+from app.ai.schemas import AnalysisResult, ChatReview, Routing, SafetyReview
 from app.core.config import Settings
 from app.main import create_app
 
@@ -171,6 +171,10 @@ class StubProvider:
 
     async def structured(self, prompt, messages, schema, model):
         self.prompts.append((prompt, messages))
+        if schema is ChatReview:
+            return ChatReview(
+                **self.route, safe=True, language_matches=True, contains_unverified_contacts=False
+            )
         if schema is SafetyReview:
             return SafetyReview(
                 safe=True, in_scope=True, language_matches=True, contains_unverified_contacts=False

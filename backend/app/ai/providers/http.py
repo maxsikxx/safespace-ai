@@ -21,10 +21,10 @@ def strict_schema(schema):
 
 
 def output_limit(settings, schema):
-    if schema.__name__ in {"Routing", "SafetyReview"}:
+    if schema.__name__ in {"Routing", "SafetyReview", "ChatReview"}:
         return min(settings.ai_max_output_tokens, 256)
     if schema.__name__ == "ChatGeneration":
-        return min(settings.ai_max_output_tokens, 512)
+        return min(settings.ai_max_output_tokens, 320)
     return settings.ai_max_output_tokens
 
 

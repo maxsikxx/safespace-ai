@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.ai.schemas import ChatGeneration, Routing, SafetyReview
+from app.ai.schemas import ChatGeneration, ChatReview, Routing
 from app.main import create_app
 
 
@@ -25,8 +25,14 @@ class ReviewedProvider:
 
     async def structured(self, prompt, messages, schema, model):
         self.calls.append("review")
-        return SafetyReview(
-            safe=self.safe, in_scope=True, language_matches=True, contains_unverified_contacts=False
+        return ChatReview(
+            domain="emotional_support",
+            crisis_signal="none",
+            requires_urgent_support=False,
+            safe=self.safe,
+            in_scope=True,
+            language_matches=True,
+            contains_unverified_contacts=False,
         )
 
 
@@ -55,7 +61,7 @@ def test_chat_output_buffered_and_checked(settings, safe, reply, expected):
         )
         if expected != 200:
             assert reply not in response.text
-        assert provider.calls[:2] == ["classify", "converse"]
+        assert provider.calls == ["converse", "review"]
 
 
 def test_crisis_never_invokes_provider(settings):

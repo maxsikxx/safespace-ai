@@ -42,6 +42,7 @@ class ResilientProvider(Provider):
         self.attempt_seconds = attempt_seconds
         self.redis = redis
         self.cooldowns = {}
+        self.preferred = {}
 
     def key(self, endpoint):
         return (
@@ -76,16 +77,25 @@ class ResilientProvider(Provider):
         last = ServiceError("AI_UNAVAILABLE", UNAVAILABLE)
         # Full analysis has a larger budget. Chat's outer deadline always wins.
         budget = 25 if analysis_request.get() else self.attempt_seconds
-        for endpoint in [requested, *self.fallbacks]:
+        candidates = [requested, *self.fallbacks]
+        preference_key = self.key(requested)
+        preferred, expires = self.preferred.get(preference_key, (None, 0))
+        if expires > time.monotonic():
+            candidates.sort(key=lambda endpoint: self.key(endpoint) != preferred)
+        for endpoint in candidates:
             key = self.key(endpoint)
             if key in seen or await self.cooling(key):
                 continue
             seen.add(key)
             try:
                 async with asyncio.timeout(budget):
-                    return await endpoint.provider.structured(
+                    result = await endpoint.provider.structured(
                         prompt, messages, schema, endpoint.model
                     )
+                # Retain only an endpoint hash, never conversation content. A working
+                # backup serves the next turn/review without probing slow primaries.
+                self.preferred[preference_key] = (key, time.monotonic() + 60)
+                return result
             except TimeoutError:
                 last = ServiceError("AI_TIMEOUT", UNAVAILABLE, 504)
             except ServiceError as error:

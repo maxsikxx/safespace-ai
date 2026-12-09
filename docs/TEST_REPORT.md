@@ -6,10 +6,10 @@ Tests use synthetic, non-personal fixtures. A Gemini key was supplied for the fo
 |---|---|
 | Frontend TypeScript + production Vite build | Passed |
 | ESLint | Passed |
-| Vitest + React Testing Library | 13 passed |
+| Vitest + React Testing Library | 18 passed |
 | Ruff check and format check | Passed |
-| Pytest | 64 passed |
-| Playwright Chromium | 15 passed on the built frontend with isolated test backend |
+| Pytest | 71 passed |
+| Playwright Chromium | 17 passed on the built frontend with isolated test backend |
 | npm audit, all dependencies | 0 known vulnerabilities |
 | npm audit, production dependencies | 0 known vulnerabilities |
 | pip-audit | 0 known vulnerabilities after updating the local pip tool |
@@ -91,3 +91,13 @@ The Gemini model listing returned the five configured backup identifiers. A mini
 All 64 backend tests and Ruff checks pass, including a chain of exhausted endpoints reaching the fifth backup, circuit reuse on the next request, model-specific request settings, and configuration capacity/rejection. The frontend was unchanged. OpenAI was not activated or called: the user explicitly selected free access only. Its supplied credential was not saved to project files or hosting.
 
 Deployment `8a4818f`: GitHub Actions and Railway commit status both succeeded. Public configuration confirms 5 configured backups and readiness is healthy. A real public Russian chat request returned HTTP 200 with labeled `static_fallback` in 2.968 seconds. This is a successful fallback check, not proof that all configured models can currently generate within the deadline.
+
+## Conversation and quota-efficiency follow-up — 2026-12-09
+
+The assistant prompt now asks for a brief specific acknowledgment and one missing-context question for ordinary distress, without repeating answered details or delaying direct requests for help. Safety, respect for refusal, privacy and urgent guidance take priority. Normal successful chat uses two provider calls instead of three: a draft followed by an independent combined scope/crisis/safety/language review. This is a one-third reduction in normal-path request count, not a measured token/cost reduction or a guarantee of unlimited provider quota. A successful endpoint is preferred for 60 seconds using only a hash.
+
+The browser no longer locks conversations after 24 messages. It sends a bounded alternating context window of up to 15 messages/12,000 characters, preserving a compact opening and recent turns when possible; the service bounds provider input again. The full conversation stays in page memory. Middle details can be lost and the interface explains this. RATE_LIMIT still protects the server; the browser continues explicitly labeled local support for 60 seconds without retrying the API. Local support uses a bilingual question catalog, avoids recognizable answered/previously asked questions, supports declining details and direct advice requests, and prioritizes explicit crisis signals. This limited scripted mode is never labeled as generated AI.
+
+Validation: 71 backend tests, 18 frontend unit tests, 17 Playwright scenarios pass, plus Ruff, ESLint, TypeScript and production build. Tests exercise independent review and indirect crisis routing, the exact two-call successful path, context preservation/bounds, 16 consecutive browser turns past the old lock, provider preference recovery, local bilingual progression, direct help/refusal, and local cooldown without repeated network calls. Existing locale, mobile, cancellation and safety checks still pass.
+
+A synthetic real Gemini 3.1 Flash-Lite conversation returned a generated reply through independent review in 2.5 seconds with a 1.8-second per-attempt budget. This local probe used the existing Gemini key and no OpenAI calls. It does not establish guaranteed public latency or model quality beyond that synthetic input.

@@ -171,6 +171,8 @@ def create_app(settings=None, provider_override=None):
                 "locale": "kk-KZ",
                 "supported_locales": ["kk", "ru"],
                 "chat_fallback_enabled": True,
+                "chat_context_window": 15,
+                "chat_provider_calls_per_turn": 2,
                 "ai_backup_models_configured": len(getattr(app.state.ai.provider, "fallbacks", [])),
             },
         )
@@ -191,11 +193,11 @@ def create_app(settings=None, provider_override=None):
             async with asyncio.timeout(min(s.ai_chat_deadline_seconds, 3.8)):
                 return ok(request, await app.state.ai.chat(body))
         except TimeoutError:
-            return ok(request, support_fallback(body.locale, body.messages[-1].content))
+            return ok(request, support_fallback(body.locale, body.messages))
         except ServiceError as exc:
             if not exc.code.startswith("AI_"):
                 raise
-            return ok(request, support_fallback(body.locale, body.messages[-1].content))
+            return ok(request, support_fallback(body.locale, body.messages))
 
     @app.get("/api/v1/resources")
     async def resources(request: Request):

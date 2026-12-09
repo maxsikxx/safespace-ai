@@ -1,24 +1,22 @@
 # AI safety and reflection rules
 
-The exact user-specified assistant and analyzer prompts are stored in `backend/app/ai/prompts/`. They are server-controlled. User/system/developer role substitution is rejected; only alternating user/assistant messages beginning and ending with a user turn are accepted. Client-supplied assistant history is still untrusted; it is not proof of a previous server answer.
+The server-controlled assistant and analyzer prompts are stored in `backend/app/ai/prompts/`. They are server-controlled. User/system/developer role substitution is rejected; only alternating user/assistant messages beginning and ending with a user turn are accepted. Client-supplied assistant history is still untrusted; it is not proof of a previous server answer.
 
 ```mermaid
 flowchart TD
-  M[Message and conversation limits] --> C[Local high-recall crisis screen]
-  C -->|Signal| E[Static guidance in selected language]
-  C -->|No clear signal| A{AI configured?}
-  A -->|No| D[Honest unavailable error + visible help links]
-  A -->|Yes| R[Contextual structured classifier]
+  M[Validated context and consent] --> C[Local crisis screen]
+  C -->|Signal| E[Prepared crisis guidance]
+  C -->|No clear signal| G[Buffered conversational draft]
+  G --> R[Independent context, safety and language review]
   R -->|Crisis overrides scope| E
   R -->|Uncertain| Q[Gentle clarification]
-  R -->|Unrelated| F[Static scope refusal]
-  R -->|Supported| G[Buffered conversational generation]
-  G --> V[Schema, basic text checks, independent safety review]
-  V -->|Pass| K[Response in selected language]
-  V -->|Fail| X[Localized safe error]
+  R -->|Unrelated| F[Scope refusal]
+  R -->|Safe supported reply| K[Release generated answer]
+  G -->|Unavailable or deadline| S[Labeled prepared support]
+  R -->|Unsafe or unavailable| S
 ```
 
-Supported scope: emotional support, loneliness, stress, relationships, cyberbullying, personal boundaries, digital safety and navigation to human support. Discussing distress about homework is supported; doing the homework is not. Crisis concerns take priority over scope. The local detector is a fallback with known false positives/negatives; the contextual classifier is the second layer. Provider unavailability cannot deliver contextual classification, so emergency information is always visible and the application must not be used as emergency triage.
+Supported scope: emotional support, loneliness, stress, relationships, cyberbullying, personal boundaries, digital safety and navigation to human support. Discussing distress about homework is supported; doing the homework is not. Crisis concerns take priority over scope. The local detector is a fallback with known false positives/negatives; contextual classification within the independent review is the second layer. Provider unavailability cannot deliver contextual classification, so emergency information is always visible and the application must not be used as emergency triage.
 
 Outputs are checked for schema consistency, language, unsafe instructions, diagnostic/medication/legal claims, invented contacts and out-of-scope assistance. Analysis evidence must be an exact substring. Unconfirmed repetition is never automatically labeled sustained cyberbullying. No confidence percentage, medical score or chain-of-thought is exposed. These controls reduce misuse but do not prove model correctness or guarantee injection resistance. Independent human red-team and crisis review remain necessary.
 
@@ -30,4 +28,4 @@ Seven question-specific option arrays live in `frontend/src/features/assessment/
 
 Evaluate crisis responses with qualified reviewers; include indirect distress, negation, third-person reports, abuse by caregivers, multilingual slang, unsafe advice, prompt extraction and emotional dependence. Check Kazakh and Russian naturalness with a native specialist, adolescent suitability, and privacy disclosures. Test supported models with synthetic data before any real vulnerable-user rollout. Establish a named operator, escalation procedures and incident handling.
 
-Latency update: generation may start concurrently with contextual routing, but stays buffered. A crisis, uncertain or out-of-scope route cancels and discards the candidate. An in-scope candidate must still pass independent safety and requested-language review. Timeouts never release an unreviewed candidate.
+Conversation update: the assistant acknowledges the situation and normally asks one gentle question about missing context before offering unsolicited advice. It should not repeat answered questions, demand identities or trauma details, or keep interrogating when the user asks for help. Immediate danger overrides ordinary exploration. The independent reviewer receives both the conversation and the buffered candidate; no candidate is released on failure. Local prepared support follows a small bilingual question catalog, skips recognizable answered details and respects refusal. It is explicitly labeled, not claimed as generated understanding. Keyword matching is limited and is not a substitute for contextual AI or professional support.

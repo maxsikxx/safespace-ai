@@ -43,7 +43,7 @@ Do not put keys into GitHub, React variables or Docker build arguments. Enter th
 
 5. Deploy and confirm readiness, Russian/Kazakh switching, a short synthetic chat message, and a deep link such as `/assessment`. Pushes to `main` rebuild the connected service.
 
-The browser aborts a chat request at 4.9 seconds. The backend caps chat AI work at 3.8 seconds, allowing a network margin. Routing and generation run concurrently; a separate output review still runs before any generated answer is shown. Availability failures trigger model failover; if all models fail or the deadline expires, chat shows explicitly labeled prepared support. The browser also contains this support for network outages after the app loads. These limits do not guarantee a successful generated answer for every request, and a suspended browser can delay JavaScript timers. Analysis retains its separate, longer deadline. See [fallback configuration](FAILOVER.md) for backup models and independent provider keys.
+The browser aborts a chat request at 4.9 seconds. The backend caps chat AI work at 3.8 seconds, allowing a network margin. The normal path uses one generation and one independent combined context/safety/language review before any generated answer is shown. Availability failures trigger model failover; if all models fail or the deadline expires, chat shows explicitly labeled prepared support. The browser also contains this support for network outages after the app loads. These limits do not guarantee a successful generated answer for every request, and a suspended browser can delay JavaScript timers. Analysis retains its separate, longer deadline. See [fallback configuration](FAILOVER.md) for backup models and independent provider keys.
 
 ## Languages
 

@@ -122,7 +122,7 @@ AI_API_KEY=YOUR_REAL_API_KEY
 AI_MODEL=YOUR_SUPPORTED_MODEL
 ```
 
-The compatible provider must support Chat Completions, `max_completion_tokens` and strict `response_format.json_schema`. An arbitrary OpenAI-like API is not guaranteed compatible. Models are never selected automatically. Separate `AI_ANALYSIS_MODEL`, `AI_CHAT_MODEL`, `AI_GUARDRAIL_MODEL` values override the main model. No frontend source changes are needed.
+The compatible provider must support Chat Completions, `max_completion_tokens` and strict `response_format.json_schema`. An arbitrary OpenAI-like API is not guaranteed compatible. The main model is configured explicitly; bounded backups are described in [failover configuration](docs/FAILOVER.md). Separate `AI_ANALYSIS_MODEL`, `AI_CHAT_MODEL`, `AI_GUARDRAIL_MODEL` values override the main model. No frontend source changes are needed.
 
 ```sh
 docker compose up -d --force-recreate backend

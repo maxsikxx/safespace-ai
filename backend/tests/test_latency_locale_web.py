@@ -3,11 +3,11 @@ import time
 
 from fastapi.testclient import TestClient
 
-from app.ai.schemas import ChatGeneration, Routing, SafetyReview
+from app.ai.schemas import ChatGeneration, ChatReview, Routing
 from app.main import create_app
 
 
-class ParallelProvider:
+class ReviewedProvider:
     def __init__(self, slow=False, language_matches=True):
         self.started = asyncio.Event()
         self.cancelled = False
@@ -39,7 +39,10 @@ class ParallelProvider:
 
     async def structured(self, prompt, *args):
         self.prompts.append(prompt)
-        return SafetyReview(
+        return ChatReview(
+            domain="emotional_support",
+            crisis_signal="none",
+            requires_urgent_support=False,
             safe=True,
             in_scope=True,
             language_matches=self.language_matches,
@@ -51,8 +54,8 @@ def payload(text="Мне тревожно перед экзаменом"):
     return {"messages": [{"role": "user", "content": text}], "consent": True, "locale": "ru"}
 
 
-def test_parallel_generation_and_russian_review(settings):
-    provider = ParallelProvider()
+def test_two_stage_generation_and_russian_review(settings):
+    provider = ReviewedProvider()
     with TestClient(create_app(settings, provider)) as client:
         response = client.post("/api/v1/chat", json=payload(), headers={"Accept-Language": "ru"})
     assert response.status_code == 200
@@ -62,7 +65,7 @@ def test_parallel_generation_and_russian_review(settings):
 
 def test_chat_deadline_cancels_generation(settings):
     settings.ai_chat_deadline_seconds = 0.15
-    provider = ParallelProvider(slow=True)
+    provider = ReviewedProvider(slow=True)
     with TestClient(create_app(settings, provider)) as client:
         start = time.monotonic()
         response = client.post("/api/v1/chat", json=payload(), headers={"Accept-Language": "ru"})
@@ -70,12 +73,11 @@ def test_chat_deadline_cancels_generation(settings):
     assert response.status_code == 200
     assert elapsed < 1
     assert response.json()["data"]["kind"] == "static_fallback"
-    assert "подготовленная" in response.json()["data"]["reply_kk"]
     assert provider.cancelled
 
 
 def test_wrong_output_language_not_released(settings):
-    with TestClient(create_app(settings, ParallelProvider(language_matches=False))) as client:
+    with TestClient(create_app(settings, ReviewedProvider(language_matches=False))) as client:
         response = client.post("/api/v1/chat", json=payload())
     assert response.status_code == 200
     assert response.json()["data"]["kind"] == "static_fallback"
